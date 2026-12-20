@@ -80,7 +80,28 @@ class UserResourceTest extends TestCase
         $this->get(UserResource::getUrl('edit', ['record' => $boss]))->assertForbidden();
         $this->get(UserResource::getUrl('edit', ['record' => $staff]))->assertSuccessful();
 
+        $superAdminRoleId = Role::findByName('super_admin', 'web')->getKey();
+
         Livewire::test(EditUser::class, ['record' => $staff->getKey()])
-            ->assertFormFieldExists('roles', fn ($field): bool => ! in_array('super_admin', $field->getOptions(), true));
+            ->assertFormFieldExists('roles', fn ($field): bool => ! array_key_exists($superAdminRoleId, $field->getOptions()))
+            ->fillForm(['roles' => [$superAdminRoleId]])
+            ->call('save')
+            ->assertHasFormErrors(['roles.0']);
+
+        $this->assertFalse($staff->refresh()->isSuperAdmin());
+    }
+
+    public function test_role_cards_describe_what_each_role_opens(): void
+    {
+        Artisan::call('shield:generate', ['--all' => true, '--panel' => 'admin', '--option' => 'permissions', '--no-interaction' => true]);
+        $clerk = Role::findOrCreate('stock_clerk', 'web')->givePermissionTo(['ViewAny:Item', 'ViewAny:Purchase', 'Update:Item']);
+        $empty = Role::findOrCreate('new_role', 'web');
+        $this->actingAs(User::factory()->superAdmin()->create());
+        $superAdmin = Role::findByName('super_admin', 'web');
+
+        Livewire::test(CreateUser::class)->assertFormFieldExists('roles', fn ($field): bool => $field->getOptions()[$clerk->id] === 'Stock clerk'
+            && $field->getDescriptions()[$clerk->id] === 'Pode ver: Compras, Itens.'
+            && $field->getDescriptions()[$empty->id] === 'Ainda sem permissões de acesso.'
+            && $field->getDescriptions()[$superAdmin->id] === 'Acesso total, inclusive equipe e permissões.');
     }
 }

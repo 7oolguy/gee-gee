@@ -143,7 +143,11 @@ class PurchaseTest extends TestCase
                 ['item_id' => $a->id, 'quantity' => 1, 'unit_value' => '10.00'],
                 ['item_id' => $b->id, 'quantity' => 2, 'unit_value' => '20.00'],
             ],
-        ])->call('create')->assertHasNoFormErrors()->assertSee('Custo Total');
+        ])
+            // Live table cells (HTML variant: the plain one checks the JSON payload, where ç is escaped): each line's freight share, total and unit cost; then the summary card.
+            ->assertSeeHtmlInOrder(['R$ 1,20', 'R$ 0,00', 'R$ 11,20', 'R$ 11,20', 'R$ 4,80', 'R$ 0,00', 'R$ 44,80', 'R$ 22,40'])
+            ->assertSeeHtmlInOrder(['Subtotal (3 peças)', 'R$ 50,00', '+ Frete', 'R$ 6,00', 'Total da compra', 'R$ 56,00'])
+            ->call('create')->assertHasNoFormErrors();
 
         $purchase = Purchase::firstOrFail();
         $this->assertSame('56.00', $purchase->total_value);

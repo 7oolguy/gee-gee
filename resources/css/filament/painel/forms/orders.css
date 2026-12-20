@@ -1,0 +1,88 @@
+/*
+ * /painel form styles: Compras and Vendas (PurchaseForm, SaleForm, filament/orders/summary).
+ * Imported by ../theme.css into @layer components; selectors match Filament's nesting depth.
+ */
+
+/* Line table: warm header and separators, as on the canvas. */
+.fi-fo-table-repeater > table {
+  border-radius: 14px;
+  box-shadow: none;
+  --tw-ring-color: var(--line);
+}
+
+.fi-fo-table-repeater > table > thead > tr > th {
+  background-color: var(--blush);
+  border-color: var(--line);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fi-fo-table-repeater > table > tbody > tr {
+  transition: background-color 150ms var(--ease);
+}
+
+.fi-fo-table-repeater > table > tbody > tr:hover {
+  background-color: color-mix(in srgb, var(--blush) 40%, white);
+}
+
+/* Computed per-line figures: right-aligned tabular numbers, the line total stronger. */
+.fi-fo-table-repeater .gg-order-line-figure {
+  display: block;
+  text-align: end;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+/* When the table stacks (narrow container), the header is gone: label each figure. */
+@container (width < 36rem) {
+  .fi-fo-table-repeater .gg-order-line-figure {
+    text-align: start;
+  }
+
+  .fi-fo-table-repeater .gg-order-line-figure::before {
+    content: attr(data-label) ' ';
+    font-weight: 600;
+    color: var(--ink);
+  }
+}
+
+/* Summary card: tinted paper, Fraunces total, sticks beside the fields on wide screens. */
+.gg-order-summary.gg-order-summary {
+  background-color: var(--blush);
+  border-radius: var(--radius);
+  --tw-ring-color: var(--line);
+  padding: 1.5rem;
+  color: var(--ink);
+}
+
+@media (min-width: 64rem) {
+  .gg-order-summary.gg-order-summary {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+.gg-order-summary dt {
+  color: var(--muted);
+}
+
+.gg-order-summary .gg-order-summary-total {
+  border-color: var(--line);
+}
+
+.gg-order-summary .gg-order-summary-total dt {
+  color: var(--ink-2);
+  font-weight: 600;
+}
+
+.gg-order-summary .gg-order-summary-total-value {
+  font-family: var(--font-family-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 1.75rem;
+  line-height: 1.1;
+  color: var(--ink-2);
+}

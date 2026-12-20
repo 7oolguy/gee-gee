@@ -1,0 +1,24 @@
+/* /painel form styles: item. Imported by ../theme.css inside its own layer below. */
+
+/*
+ * "Em estoque agora" card (resources/views/filament/items/stock-card.blade.php): the canvas's dark
+ * brown card. The view reads these variables; /admin doesn't set them and keeps its gray fallbacks.
+ */
+.gg-stock-card {
+  --gg-stock-bg: var(--ink-2);
+  --gg-stock-fg: var(--cream);
+  --gg-stock-muted: var(--on-sidebar-muted);
+  --gg-stock-line: rgb(245 232 226 / 0.14);
+}
+
+.gg-stock-card-qty {
+  font-family: var(--font-family-serif), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.gg-stock-card-unit {
+  font-family: var(--font-family), system-ui, sans-serif;
+  font-weight: 500;
+  letter-spacing: 0;
+}

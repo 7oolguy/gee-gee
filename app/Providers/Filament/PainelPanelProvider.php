@@ -109,7 +109,7 @@ class PainelPanelProvider extends PanelProvider
      * Filament's per-resource registration, so visibility is checked here: a role only sees what its
      * permissions open (the pages themselves are still guarded by the policies).
      *
-     * @param  class-string<resource>  $resource
+     * @param  class-string<\Filament\Resources\Resource>  $resource
      */
     private static function resourceItem(string $resource, string $label, BackedEnum $icon): NavigationItem
     {

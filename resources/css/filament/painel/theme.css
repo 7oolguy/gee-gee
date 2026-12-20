@@ -1,5 +1,11 @@
 @import '../../../../vendor/filament/filament/resources/css/theme.css';
 
+/* Form-specific styles, one file per area (orders = Compras/Vendas, pricing = simulador, item, team). */
+@import './forms/orders.css' layer(components);
+@import './forms/pricing.css' layer(components);
+@import './forms/item.css' layer(components);
+@import './forms/team.css' layer(components);
+
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';
 

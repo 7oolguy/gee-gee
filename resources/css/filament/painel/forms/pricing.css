@@ -1,0 +1,122 @@
+/* /painel form styles: pricing. Imported by ../theme.css inside its own layer below. */
+
+/* Numbered steps (1, 2, 3) on the product form's sections; ProductForm::step() sets --gg-step. */
+.gg-step .fi-section-header-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.gg-step .fi-section-header-heading::before {
+  content: var(--gg-step);
+  width: 2rem;
+  height: 2rem;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background-color: var(--ink);
+  color: var(--cream);
+  font-family: var(--font-family-serif), Georgia, serif;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Result column stays in view while the inputs beside it scroll (two-column layout only). */
+@media (min-width: 80rem) {
+  .gg-sim-result-col {
+    position: sticky;
+    top: 1.5rem;
+  }
+}
+
+/* Result card: dark header, paper body, canvas radius and shadow. */
+.gg-sim-card {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  --tw-ring-color: var(--line);
+}
+
+.gg-sim-head {
+  background-color: var(--ink-2);
+  color: var(--cream);
+}
+
+.gg-sim-head-label {
+  color: var(--on-sidebar-muted);
+  opacity: 1;
+}
+
+.gg-sim-head-value {
+  font-family: var(--font-family-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 2.5rem;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-sim-pill-ok {
+  background-color: #E1F1EA;
+  color: #237559;
+}
+
+.gg-sim-pill-warn {
+  background-color: #FBEBD5;
+  color: #8F5A1C;
+}
+
+.gg-sim-pill-bad {
+  background-color: #FBE3E3;
+  color: #B0454A;
+}
+
+.gg-sim-pill-muted {
+  background-color: rgb(245 232 226 / 0.15);
+  color: var(--on-sidebar);
+}
+
+.gg-sim-body {
+  background-color: var(--paper);
+}
+
+/* Bar segments and legend dots in canvas colours: cost ink, expenses rosé, fees amber, profit green. */
+.gg-sim-bar {
+  height: 0.875rem;
+  gap: 2px;
+  background-color: var(--blush);
+}
+
+.gg-sim-bar > span {
+  transition: width 300ms var(--ease);
+}
+
+.gg-sim-seg-cost {
+  background-color: var(--ink);
+}
+
+.gg-sim-seg-expenses {
+  background-color: var(--rose);
+}
+
+.gg-sim-seg-fees {
+  background-color: #D9A15B;
+}
+
+.gg-sim-seg-profit {
+  background-color: #237559;
+}
+
+.gg-sim-legend {
+  color: var(--muted);
+}
+
+.gg-sim-tile {
+  background-color: var(--blush);
+  border-radius: 14px;
+}
+
+.gg-sim-message {
+  background-color: var(--blush);
+  color: var(--ink);
+  border-radius: 14px;
+}

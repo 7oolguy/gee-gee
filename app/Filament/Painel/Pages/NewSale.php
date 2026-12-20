@@ -8,10 +8,17 @@ use App\Models\Item;
 use App\Models\Sale;
 use App\Money;
 use App\OrderAllocation;
+use Carbon\CarbonInterface;
+use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
+use Filament\Tables\Concerns\InteractsWithTable;
+use Filament\Tables\Contracts\HasTable;
+use Filament\Tables\Table;
 use Illuminate\Contracts\Support\Htmlable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -19,9 +26,13 @@ use InvalidArgumentException;
  * "Nova venda" as a point of sale (design canvas, /painel only): tap catalog tiles to build a ticket,
  * then conclude. The sale is written by Sale::place(), the same path as the Filament create form, so
  * stock, allocation and cost snapshots follow the usual rules. /admin keeps the plain form.
+ * Below the POS sits the sales history with period pills, as on the canvas ("Vendas" in the sidebar
+ * opens this page).
  */
-class NewSale extends Page
+class NewSale extends Page implements HasTable
 {
+    use InteractsWithTable;
+
     protected static ?string $slug = 'vendas/nova';
 
     protected static ?string $title = 'Vendas';
@@ -44,6 +55,9 @@ class NewSale extends Page
 
     /** @var array<int, array{quantity: int, unit_value: string}> ticket lines keyed by item id, in the order added */
     public array $lines = [];
+
+    /** History period pill: this_month, last_month or all. */
+    public string $period = 'this_month';
 
     public static function canAccess(): bool
     {
@@ -152,7 +166,61 @@ class NewSale extends Page
         }
 
         Notification::make()->success()->title('Venda registrada')->send();
-        $this->redirect(SaleResource::getUrl());
+        // Stay on the POS for the next sale; the new one shows up in the history below.
+        $this->reset('customerName', 'shippingCost', 'discount', 'lines');
+        $this->soldAt = now()->toDateString();
+        $this->resetTable();
+    }
+
+    /**
+     * History under the POS: the shared SalesTable columns and filter, scoped to the period pill.
+     * Rows open the sale's edit page; bulk delete stays on the full history page.
+     */
+    public function table(Table $table): Table
+    {
+        return SalesTable::configure($table)
+            ->query(fn (): Builder => $this->periodQuery(Sale::query()))
+            ->recordUrl(fn (Sale $record): string => SaleResource::getUrl('edit', ['record' => $record]))
+            ->recordActions([
+                Action::make('edit')->label('Editar')->icon('heroicon-m-pencil-square')->link()
+                    ->url(fn (Sale $record): string => SaleResource::getUrl('edit', ['record' => $record])),
+            ])
+            ->toolbarActions([])
+            ->emptyStateHeading('Nenhuma venda neste período')
+            ->defaultPaginationPageOption(10);
+    }
+
+    /** @return array<string, string> pill key => label, e.g. this_month => "Dezembro" */
+    public function periods(): array
+    {
+        return [
+            'this_month' => Str::ucfirst(now()->translatedFormat('F')),
+            'last_month' => Str::ucfirst(now()->startOfMonth()->subMonthNoOverflow()->translatedFormat('F')),
+            'all' => 'Todas',
+        ];
+    }
+
+    public function updatedPeriod(): void
+    {
+        if (! array_key_exists($this->period, $this->periods())) {
+            $this->period = 'this_month';
+        }
+
+        $this->resetTable();
+    }
+
+    /** @param  Builder<Sale>  $query */
+    private function periodQuery(Builder $query): Builder
+    {
+        $month = match ($this->period) {
+            'last_month' => now()->startOfMonth()->subMonthNoOverflow(),
+            'all' => null,
+            default => now()->startOfMonth(),
+        };
+
+        return $month instanceof CarbonInterface
+            ? $query->whereDate('sold_at', '>=', $month->toDateString())->whereDate('sold_at', '<=', $month->copy()->endOfMonth()->toDateString())
+            : $query;
     }
 
     /**

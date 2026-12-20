@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use App\Filament\Painel\Pages\NewSale;
 use App\Filament\Resources\Sales\Pages\ListSales;
-use App\Filament\Resources\Sales\SaleResource;
 use App\Models\Item;
 use App\Models\Product;
 use App\Models\Sale;
@@ -50,7 +49,9 @@ class NewSaleTest extends TestCase
             ->set('shippingCost', '10.00')
             ->call('conclude')
             ->assertHasNoErrors()
-            ->assertRedirect(SaleResource::getUrl());
+            ->assertNoRedirect()
+            ->assertSet('lines', [])
+            ->assertSet('customerName', null);
 
         $sale = Sale::with('lines')->sole();
         $this->assertSame(['Beatriz L.', '119.80'], [$sale->customer_name, $sale->total_value]);
@@ -87,12 +88,17 @@ class NewSaleTest extends TestCase
         $this->assertSame(4, $item->fresh()->quantity);
     }
 
-    public function test_sales_list_creates_through_the_pos_only_in_painel(): void
+    public function test_painel_sales_list_creates_through_the_pos(): void
     {
-        $this->actingAs(User::factory()->superAdmin()->create());
+        $this->actingAs(User::factory()->superAdmin()->create())
+            ->get('/painel/sells')->assertSuccessful()->assertSee(url('/painel/vendas/nova'));
+    }
 
-        $this->get('/painel/sells')->assertSuccessful()->assertSee(url('/painel/vendas/nova'));
-        $this->get('/admin/sells')->assertSuccessful()->assertSee(url('/admin/sells/create'))->assertDontSee('vendas/nova');
+    /** Separate request from the painel one: both panels in one test app would share built navigation. */
+    public function test_admin_sales_list_keeps_the_plain_create_form(): void
+    {
+        $this->actingAs(User::factory()->superAdmin()->create())
+            ->get('/admin/sells')->assertSuccessful()->assertSee(url('/admin/sells/create'))->assertDontSee('vendas/nova');
     }
 
     public function test_history_shows_canvas_columns_and_filters_by_month_tab(): void
@@ -113,6 +119,33 @@ class NewSaleTest extends TestCase
             ->assertCanSeeTableRecords([$november])->assertCanNotSeeTableRecords([$december, $october])
             ->set('activeTab', 'all')
             ->assertCanSeeTableRecords([$december, $november, $october]);
+    }
+
+    public function test_pos_shows_the_history_below_with_period_pills(): void
+    {
+        $december = Sale::factory()->withLine()->create(['sold_at' => '2026-12-05']);
+        $november = Sale::factory()->withLine()->create(['sold_at' => '2026-11-12']);
+
+        $this->pos()
+            ->assertSeeInOrder(['Histórico', 'Dezembro', 'Novembro', 'Todas'])
+            ->assertCanSeeTableRecords([$december])->assertCanNotSeeTableRecords([$november])
+            ->set('period', 'last_month')
+            ->assertCanSeeTableRecords([$november])->assertCanNotSeeTableRecords([$december])
+            ->set('period', 'all')
+            ->assertCanSeeTableRecords([$december, $november])
+            ->set('period', 'bogus')
+            ->assertSet('period', 'this_month');
+    }
+
+    public function test_sidebar_vendas_opens_the_pos_or_the_history_for_view_only_roles(): void
+    {
+        Artisan::call('shield:generate', ['--all' => true, '--panel' => 'painel', '--option' => 'permissions', '--no-interaction' => true]);
+        $viewer = Role::findOrCreate('viewer', 'web')->givePermissionTo('ViewAny:Sale');
+
+        $this->actingAs(User::factory()->superAdmin()->create())->get('/painel')
+            ->assertSee('href="'.url('/painel/vendas/nova').'"', escape: false);
+        $this->actingAs(User::factory()->create()->assignRole($viewer))->get('/painel/sells')
+            ->assertSuccessful()->assertDontSee('href="'.url('/painel/vendas/nova').'"', escape: false);
     }
 
     private function pos(): Testable

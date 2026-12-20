@@ -89,10 +89,34 @@ class ShopTest extends TestCase
         $this->actingAs(User::factory()->superAdmin()->create());
 
         Livewire::test(EditProduct::class, ['record' => $product->id])
-            ->assertSee('Sem receita para calcular a margem')
+            ->assertSee('Preço ideal para 30% de lucro')
+            ->assertSee('Digite um preço')
+            ->assertDontSee('Prejuízo')
             ->set('data.simulation_price', '10.00')
-            ->assertSee('Prejuízo simulado')
-            ->assertSee('Preço p/ 30% de lucro');
+            ->assertSee('Vendendo a R$ 10,00')
+            ->assertSee('Prejuízo')
+            ->assertSee('−R$ 10,00');
+    }
+
+    public function test_simulator_shows_the_ideal_price_and_tests_it(): void
+    {
+        $item = Item::factory()->create(['quantity' => 5]);
+        Purchase::factory()->withLine($item, 1, '70.00')->create();
+        $product = Product::factory()->for($item)->create(['sale_price' => '0.00', 'packaging_cost' => '0.00', 'shipping_cost' => '0.00', 'other_cost' => '0.00', 'fee_percent' => '0.00', 'target_margin' => '30.00']);
+        $this->actingAs(User::factory()->superAdmin()->create());
+
+        // Cost 70, no other costs, 30% margin: 70 / 0.7 = 100.
+        Livewire::test(EditProduct::class, ['record' => $product->id])
+            ->assertSee('R$ 100,00')
+            ->assertSee('Abaixo de R$ 70,00 você tem prejuízo.')
+            ->assertSee('30% = R$ 30,00 de lucro por unidade, vendendo a R$ 100,00.')
+            ->set('data.simulation_quantity', 2)
+            ->assertSee('30% = R$ 60,00 de lucro por pedido de 2 unidades, vendendo a R$ 100,00.')
+            ->set('data.simulation_quantity', 1)
+            ->callAction(TestAction::make('useSuggestedPrice')->schemaComponent('profit-simulation.profit-simulation-actions'))
+            ->assertFormSet(['simulation_price' => '100.00'])
+            ->assertSee('Sobra de lucro')
+            ->assertSee('atingiu a meta');
     }
 
     public function test_simulator_uses_weighted_cost_and_allows_old_purchase_and_manual_scenarios(): void
@@ -117,7 +141,7 @@ class ShopTest extends TestCase
         $this->assertSame('10.00', $old->fresh()->unit_value);
         $this->assertSame(10, $item->fresh()->quantity);
 
-        $component->callAction(TestAction::make('applySimulatedPrice')->schemaComponent('profit-simulation'))
+        $component->callAction(TestAction::make('applySimulatedPrice')->schemaComponent('profit-simulation.profit-simulation-actions'))
             ->assertFormSet(['sale_price' => '40.00'])
             ->call('save')->assertHasNoFormErrors();
         $this->assertSame('40.00', $product->fresh()->sale_price);

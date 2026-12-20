@@ -7,6 +7,7 @@
 @import './forms/team.css' layer(components);
 @import './forms/pos.css' layer(components);
 @import './forms/listings.css' layer(components);
+@import './forms/reports.css' layer(components);
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';

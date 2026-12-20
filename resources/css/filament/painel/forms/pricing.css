@@ -157,3 +157,24 @@
 .gg-sim-result-col .fi-ac.fi-width-full {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* "Sua meta": the goal in reais, big, beside the percentage field. */
+.gg-goal {
+  background-color: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  gap: 0.125rem;
+}
+
+.gg-goal-label,
+.gg-goal-note {
+  color: var(--muted);
+}
+
+.gg-goal-value {
+  font-family: var(--font-family-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 2.25rem;
+  line-height: 1.1;
+  color: #237559;
+}

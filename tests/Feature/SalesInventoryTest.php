@@ -134,7 +134,10 @@ class SalesInventoryTest extends TestCase
         $component->fillForm([
             'sold_at' => '2026-10-22', 'shipping_cost' => '5.00', 'discount' => '2.00',
             'lines' => [['item_id' => $a->id, 'quantity' => 2, 'unit_value' => '25.00'], ['item_id' => $b->id, 'quantity' => 1, 'unit_value' => '10.00']],
-        ])->call('create')->assertHasNoFormErrors();
+        ])
+            // Live line totals (quantity × price), then the summary card; HTML variant because ç/− are JSON-escaped otherwise.
+            ->assertSeeHtmlInOrder(['R$ 50,00', 'R$ 10,00', 'Subtotal (3 peças)', 'R$ 60,00', '+ Frete', 'R$ 5,00', '− Desconto', 'R$ 2,00', 'Total a receber', 'R$ 63,00'])
+            ->call('create')->assertHasNoFormErrors();
 
         $this->assertSame([3, 4], [$a->fresh()->quantity, $b->fresh()->quantity]);
         $this->assertDatabaseHas('sales', ['total_value' => '63.00']);

@@ -1,0 +1,50 @@
+/* /painel form styles: team. Imported by ../theme.css inside its own layer below. */
+
+/*
+ * Checkbox lists as cards (Equipe › Papéis): each option is a bordered card, blush when checked.
+ * Scoped to the roles field (->extraAttributes(['class' => 'gg-role-cards']) on the options grid), so
+ * Shield's permission checkboxes keep Filament's compact look. Markup is inline in Filament\Forms\Components\CheckboxList::toEmbeddedHtml():
+ * .fi-fo-checkbox-list-option-ctn > label.fi-fo-checkbox-list-option > input.fi-checkbox-input + .fi-fo-checkbox-list-option-text
+ */
+.gg-role-cards .fi-fo-checkbox-list-option {
+  height: 100%;
+  padding: 0.875rem 1rem;
+  border: 1.5px solid var(--line);
+  border-radius: 14px;
+  background-color: var(--paper);
+  cursor: pointer;
+  transition: border-color 150ms var(--ease), background-color 150ms var(--ease), box-shadow 150ms var(--ease);
+}
+
+.gg-role-cards .fi-fo-checkbox-list-option:hover {
+  border-color: var(--rose);
+}
+
+.gg-role-cards .fi-fo-checkbox-list-option:has(.fi-checkbox-input:checked) {
+  border-color: var(--rose);
+  background-color: var(--blush);
+}
+
+.gg-role-cards .fi-fo-checkbox-list-option:has(.fi-checkbox-input:focus-visible) {
+  box-shadow: 0 0 0 4px var(--rose-soft);
+}
+
+.gg-role-cards .fi-fo-checkbox-list-option:has(.fi-checkbox-input:disabled) {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.gg-role-cards .fi-fo-checkbox-list-option:has(.fi-checkbox-input:disabled):hover {
+  border-color: var(--line);
+}
+
+.gg-role-cards .fi-fo-checkbox-list-option-label {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.gg-role-cards .fi-fo-checkbox-list-option-description {
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}

@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Database\Factories\ItemFactory;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +15,9 @@ class Item extends Model
 {
     /** @use HasFactory<ItemFactory> */
     use HasFactory;
+
+    /** At or below this many units an active item counts as running low (sidebar badge, dashboard). */
+    public const LOW_STOCK_THRESHOLD = 3;
 
     /**
      * @var list<string>
@@ -44,6 +49,17 @@ class Item extends Model
                 $item->slug = Str::slug($item->name);
             }
         });
+    }
+
+    /**
+     * Active items at or below LOW_STOCK_THRESHOLD, emptiest first.
+     *
+     * @param  Builder<Item>  $query
+     */
+    #[Scope]
+    protected function lowStock(Builder $query): void
+    {
+        $query->where('is_active', true)->where('quantity', '<=', self::LOW_STOCK_THRESHOLD)->orderBy('quantity')->orderBy('name');
     }
 
     /**

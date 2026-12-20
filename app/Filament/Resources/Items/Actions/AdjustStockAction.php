@@ -8,6 +8,8 @@ use Filament\Actions\Action;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\ToggleButtons;
 use Filament\Notifications\Notification;
+use Filament\Schemas\Components\Text;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
@@ -21,6 +23,7 @@ class AdjustStockAction
             ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
             ->color('warning')
             ->modalHeading('Ajustar estoque')
+            ->modalDescription('Para perdas, brindes ou contagem. Compras e vendas já movimentam o estoque sozinhas.')
             ->schema([
                 ToggleButtons::make('mode')
                     ->label('Tipo de ajuste')
@@ -33,7 +36,11 @@ class AdjustStockAction
                     ->label(fn (callable $get): string => $get('mode') === 'delta' ? 'Variação (use negativo para subtrair)' : 'Nova quantidade')
                     ->numeric()
                     ->integer()
+                    ->live(debounce: 300)
                     ->required(),
+                Text::make(fn (Get $get, ?Item $record): string => self::resultLabel(self::resultingQuantity((int) $record?->quantity, $get('mode'), $get('amount'))))
+                    ->color(fn (Get $get, ?Item $record): string => (self::resultingQuantity((int) $record?->quantity, $get('mode'), $get('amount')) ?? 0) < 0 ? 'danger' : 'gray')
+                    ->weight('semibold'),
                 TextInput::make('reason')
                     ->label('Motivo')
                     ->required()
@@ -57,5 +64,27 @@ class AdjustStockAction
                     $livewire->refreshFormData(['quantity']);
                 }
             });
+    }
+
+    /**
+     * Quantity the item would have after the adjustment: the typed value in "set" mode, current plus
+     * the (signed) variation in "delta" mode. Null while nothing valid has been typed.
+     */
+    public static function resultingQuantity(int $current, ?string $mode, mixed $amount): ?int
+    {
+        if (! is_numeric($amount)) {
+            return null;
+        }
+
+        return $mode === 'delta' ? $current + (int) $amount : (int) $amount;
+    }
+
+    private static function resultLabel(?int $quantity): string
+    {
+        return match (true) {
+            $quantity === null => 'Informe a quantidade para ver o resultado.',
+            $quantity < 0 => "Ficaria com {$quantity} unidades: o estoque não pode ficar negativo.",
+            default => "Fica com {$quantity} ".($quantity === 1 ? 'unidade' : 'unidades').'.',
+        };
     }
 }

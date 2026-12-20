@@ -14,6 +14,8 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
@@ -30,6 +32,7 @@ class ProductForm
         return $schema->components([
             Section::make('O que vamos vender?')
                 ->description('Escolha um item do estoque e prepare como ele aparecerá na Loja. Um anúncio não altera o estoque.')
+                ->extraAttributes(self::step(1))
                 ->columns(2)
                 ->columnSpanFull()
                 ->schema([
@@ -74,6 +77,7 @@ class ProductForm
                 ]),
             Section::make('Quanto custou comprar?')
                 ->description('Começamos pela média das compras. Você pode escolher uma compra antiga ou testar outros valores sem mudar o histórico. Esses ajustes valem apenas para esta simulação.')
+                ->extraAttributes(self::step(2))
                 ->columns(2)->columnSpanFull()
                 ->schema([
                     Select::make('cost_source')->label('Usar como ponto de partida')
@@ -98,24 +102,30 @@ class ProductForm
             Section::make('Vamos testar o preço?')
                 ->key('profit-simulation')
                 ->description('Mude os valores e veja o resultado. O preço anunciado só muda quando você clicar em “Usar este preço no anúncio” e salvar.')
-                ->columns(2)->columnSpanFull()
+                ->extraAttributes(self::step(3))
+                // Inputs on the left, the result beside them on wide screens (stacked below xl).
+                ->columns(['xl' => 3])->columnSpanFull()
                 ->schema([
-                    self::amount('simulation_price', 'Por quanto vender cada unidade?')->saved(false)->live(onBlur: true)
-                        ->afterStateHydrated(fn (Set $set, ?Product $record) => $set('simulation_price', $record?->sale_price ?? '0.00')),
-                    TextInput::make('simulation_quantity')->label('Quantas unidades quer simular?')
-                        ->numeric()->integer()->minValue(1)->maxValue(10000)->default(1)->saved(false)->live(onBlur: true),
-                    self::amount('packaging_cost', 'Embalagem por unidade')->default('0.00')->required()->live(onBlur: true),
-                    self::amount('shipping_cost', 'Frete da venda pago por vocês')->default('0.00')->required()->live(onBlur: true)
-                        ->helperText('Valor por pedido. Se o cliente pagar todo o frete, informe zero.'),
-                    self::amount('other_cost', 'Outras despesas do pedido')->default('0.00')->required()->live(onBlur: true),
-                    self::amount('simulation_discount', 'Desconto para o cliente neste pedido')->default('0.00')->saved(false)->live(onBlur: true),
-                    TextInput::make('fee_percent')->label('Taxa da maquininha ou plataforma')
-                        ->numeric()->step('0.01')->rules(['decimal:0,2'])->minValue(0)->maxValue(100)->suffix('%')->default('0.00')->required()->live(onBlur: true)
-                        ->helperText('Percentual cobrado sobre a venda depois do desconto.'),
-                    TextInput::make('target_margin')->label('Quanto da venda você quer ter de lucro?')
-                        ->numeric()->step('0.01')->rules(['decimal:0,2'])->minValue(0)->maxValue(99.99)->suffix('%')->default('30.00')->required()->live(onBlur: true),
-                    View::make('filament.products.simulation')
-                        ->viewData(fn (Get $get): array => self::simulationData($get))->columnSpanFull(),
+                    Grid::make(2)->columnSpan(['xl' => 2])->schema([
+                        self::amount('simulation_price', 'Por quanto vender cada unidade?')->saved(false)->live(onBlur: true)
+                            ->afterStateHydrated(fn (Set $set, ?Product $record) => $set('simulation_price', $record?->sale_price ?? '0.00')),
+                        TextInput::make('simulation_quantity')->label('Quantas unidades quer simular?')
+                            ->numeric()->integer()->minValue(1)->maxValue(10000)->default(1)->saved(false)->live(onBlur: true),
+                        self::amount('packaging_cost', 'Embalagem por unidade')->default('0.00')->required()->live(onBlur: true),
+                        self::amount('shipping_cost', 'Frete da venda pago por vocês')->default('0.00')->required()->live(onBlur: true)
+                            ->helperText('Valor por pedido. Se o cliente pagar todo o frete, informe zero.'),
+                        self::amount('other_cost', 'Outras despesas do pedido')->default('0.00')->required()->live(onBlur: true),
+                        self::amount('simulation_discount', 'Desconto para o cliente neste pedido')->default('0.00')->saved(false)->live(onBlur: true),
+                        TextInput::make('fee_percent')->label('Taxa da maquininha ou plataforma')
+                            ->numeric()->step('0.01')->rules(['decimal:0,2'])->minValue(0)->maxValue(100)->suffix('%')->default('0.00')->required()->live(onBlur: true)
+                            ->helperText('Percentual cobrado sobre a venda depois do desconto.'),
+                        TextInput::make('target_margin')->label('Quanto da venda você quer ter de lucro?')
+                            ->numeric()->step('0.01')->rules(['decimal:0,2'])->minValue(0)->maxValue(99.99)->suffix('%')->default('30.00')->required()->live(onBlur: true),
+                    ]),
+                    Group::make([
+                        View::make('filament.products.simulation')
+                            ->viewData(fn (Get $get): array => self::simulationData($get)),
+                    ])->columnSpan(['xl' => 1])->extraAttributes(['class' => 'gg-sim-result-col']),
                 ])
                 ->footerActions([
                     Action::make('useSuggestedPrice')->label('Testar o preço sugerido')->color('gray')
@@ -130,6 +140,17 @@ class ProductForm
                         ->action(fn (Get $get, Set $set) => $set('sale_price', $get('simulation_price'))),
                 ]),
         ]);
+    }
+
+    /**
+     * Marks a section as a numbered step: the /painel theme draws the number in a circle before
+     * its heading (forms/pricing.css). Elsewhere the attributes are inert.
+     *
+     * @return array<string, string>
+     */
+    private static function step(int $number): array
+    {
+        return ['class' => 'gg-step', 'style' => "--gg-step: '{$number}'"];
     }
 
     private static function amount(string $name, string $label): TextInput
@@ -209,7 +230,7 @@ class ProductForm
             $unitCost = intdiv($total + intdiv($sourceQuantity, 2), $sourceQuantity);
             $result = ProfitSimulation::calculate($unitCost, $price, $quantity, $shipping, $packaging, $other, $discount, $fee, $margin);
 
-            return ['stock' => $item->quantity, 'result' => $result, 'unitCost' => $unitCost, 'quantity' => $quantity, 'message' => null];
+            return ['stock' => $item->quantity, 'result' => $result, 'unitCost' => $unitCost, 'quantity' => $quantity, 'targetMargin' => $margin / 100, 'message' => null];
         } catch (InvalidArgumentException) {
             return $base + ['message' => 'Use valores em reais com até duas casas decimais.'];
         }

@@ -81,6 +81,20 @@ class ShopTest extends TestCase
         $this->assertDatabaseCount('products', 0);
     }
 
+    public function test_simulator_card_handles_no_revenue_and_a_loss(): void
+    {
+        $item = Item::factory()->create(['quantity' => 0]);
+        Purchase::factory()->withLine($item, 2, '20.00')->create();
+        $product = Product::factory()->for($item)->create(['sale_price' => '0.00']);
+        $this->actingAs(User::factory()->superAdmin()->create());
+
+        Livewire::test(EditProduct::class, ['record' => $product->id])
+            ->assertSee('Sem receita para calcular a margem')
+            ->set('data.simulation_price', '10.00')
+            ->assertSee('Prejuízo simulado')
+            ->assertSee('Preço p/ 30% de lucro');
+    }
+
     public function test_simulator_uses_weighted_cost_and_allows_old_purchase_and_manual_scenarios(): void
     {
         $user = User::factory()->superAdmin()->create();

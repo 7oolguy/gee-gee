@@ -1,0 +1,76 @@
+/* /painel styles: Anúncios e preços cards (ProductsTable) and "Itens sem anúncio". Imported by ../theme.css. */
+
+/* Card: canvas radius, warm ring and shadow. Matches Filament's (0,4,0) grid record selector. */
+.fi-ta-content-ctn .fi-ta-content.fi-ta-content-grid .fi-ta-record.gg-listing {
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  --tw-ring-color: var(--line);
+  transition: box-shadow 150ms var(--ease), opacity 150ms var(--ease);
+}
+
+.fi-ta-content-ctn .fi-ta-content.fi-ta-content-grid .fi-ta-record.gg-listing.fi-clickable:hover {
+  box-shadow: 0 1px 2px rgb(89 55 39 / 0.08), 0 14px 32px -14px rgb(89 55 39 / 0.3);
+}
+
+/* Below the listing's target margin: warm border, as on the canvas. */
+.fi-ta-content-ctn .fi-ta-content.fi-ta-content-grid .fi-ta-record.gg-listing.gg-listing-below-target {
+  --tw-ring-color: #E7B9A0;
+}
+
+/* Paused (out of the catalogue): dimmed until hovered. */
+.fi-ta-content-ctn .fi-ta-content.fi-ta-content-grid .fi-ta-record.gg-listing.gg-listing-paused {
+  opacity: 0.8;
+}
+
+.fi-ta-content-ctn .fi-ta-content.fi-ta-content-grid .fi-ta-record.gg-listing.gg-listing-paused:hover {
+  opacity: 1;
+}
+
+.gg-listing .gg-listing-cover {
+  border-radius: var(--radius) var(--radius) 0 0;
+  background-color: var(--blush);
+}
+
+.gg-listing .gg-listing-cover-empty {
+  color: var(--muted);
+}
+
+/* Price / Lucro/un. / Margem: small muted labels over 15px ink values. */
+.gg-listing .gg-listing-metrics dt {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.gg-listing .gg-listing-metric-value {
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+/* "Itens sem anúncio": dashed blush panel with white chips. */
+.gg-unlisted {
+  border-color: var(--line);
+  border-radius: var(--radius);
+}
+
+.gg-unlisted .gg-unlisted-heading {
+  font-family: var(--font-family-serif), Georgia, serif;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+.gg-unlisted .gg-unlisted-chip {
+  --tw-ring-color: var(--line);
+  color: var(--ink);
+  transition: box-shadow 150ms var(--ease), color 150ms var(--ease);
+}
+
+.gg-unlisted .gg-unlisted-chip:hover {
+  --tw-ring-color: var(--ink);
+  color: var(--ink-2);
+}
+
+.gg-unlisted .gg-unlisted-chip:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: 2px;
+}

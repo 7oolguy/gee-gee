@@ -25,7 +25,6 @@ class ItemFactory extends Factory
             'slug' => Str::slug($name),
             'description' => fake()->optional()->sentence(),
             'quantity' => fake()->numberBetween(0, 100),
-            'unit_value' => fake()->randomFloat(2, 5, 500),
             'is_active' => true,
         ];
     }

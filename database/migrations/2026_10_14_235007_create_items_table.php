@@ -17,7 +17,6 @@ return new class extends Migration
             $table->string('slug')->unique();
             $table->text('description')->nullable();
             $table->integer('quantity')->default(0);
-            $table->decimal('unit_value', 10, 2)->default(0.00);
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });

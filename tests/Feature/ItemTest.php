@@ -31,7 +31,6 @@ class ItemTest extends TestCase
         $item = Item::create([
             'name' => 'Mechanical Keyboard RGB',
             'quantity' => 10,
-            'unit_value' => 89.90,
             'is_active' => true,
         ]);
 

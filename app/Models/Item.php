@@ -22,7 +22,6 @@ class Item extends Model
         'slug',
         'description',
         'quantity',
-        'unit_value',
         'is_active',
     ];
 
@@ -33,7 +32,6 @@ class Item extends Model
     {
         return [
             'quantity' => 'integer',
-            'unit_value' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }
@@ -74,10 +72,10 @@ class Item extends Model
         return $this->hasMany(Purchase::class)->latest('purchased_at');
     }
 
-    /** @return HasMany<Sells, $this> */
+    /** @return HasMany<Sale, $this> */
     public function sales(): HasMany
     {
-        return $this->hasMany(Sells::class)->latest('sold_at');
+        return $this->hasMany(Sale::class)->latest('sold_at');
     }
 
     /** @return HasOne<Product, $this> */

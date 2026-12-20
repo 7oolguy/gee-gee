@@ -70,53 +70,90 @@
   color: #B0454A;
 }
 
-.gg-sim-pill-muted {
-  background-color: rgb(245 232 226 / 0.15);
-  color: var(--on-sidebar);
-}
 
 .gg-sim-body {
   background-color: var(--paper);
 }
 
-/* Bar segments and legend dots in canvas colours: cost ink, expenses rosé, fees amber, profit green. */
-.gg-sim-bar {
-  height: 0.875rem;
-  gap: 2px;
-  background-color: var(--blush);
+/* Header: the ideal price, with its unit and the break-even note in a softer tone. */
+.gg-sim-head-unit,
+.gg-sim-head-note {
+  color: var(--on-sidebar-muted);
+  opacity: 1;
+  font-family: var(--font-family);
 }
 
-.gg-sim-bar > span {
-  transition: width 300ms var(--ease);
+.gg-sim-head-unit {
+  font-size: 0.875rem;
+  margin-inline-start: 0.25rem;
 }
 
-.gg-sim-seg-cost {
-  background-color: var(--ink);
+/* Receipt for the tested price: muted labels, ink figures, a line before the result. */
+.gg-sim-receipt-title {
+  color: var(--ink-2);
 }
 
-.gg-sim-seg-expenses {
-  background-color: var(--rose);
-}
-
-.gg-sim-seg-fees {
-  background-color: #D9A15B;
-}
-
-.gg-sim-seg-profit {
-  background-color: #237559;
-}
-
-.gg-sim-legend {
+.gg-sim-receipt dt,
+.gg-sim-hint {
   color: var(--muted);
 }
 
-.gg-sim-tile {
+.gg-sim-receipt dd {
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.gg-sim-total {
+  border-color: var(--line);
+}
+
+.gg-sim-total dt {
+  color: var(--ink-2);
+}
+
+.gg-sim-total-value {
+  font-family: var(--font-family-serif), Georgia, serif;
+  font-weight: 500;
+  font-size: 1.5rem;
+  color: #237559;
+}
+
+.gg-sim-total-loss .gg-sim-total-value {
+  color: #B0454A;
+}
+
+.gg-sim-pill-muted {
   background-color: var(--blush);
+  color: var(--muted);
+}
+
+.gg-sim-empty {
+  padding: 0.875rem 1rem;
   border-radius: 14px;
+  background-color: var(--blush);
+  color: var(--ink);
 }
 
 .gg-sim-message {
   background-color: var(--blush);
   color: var(--ink);
   border-radius: 14px;
+}
+
+/* The three input groups (custos, meta, teste) as soft cards instead of plain boxes. */
+.gg-step .fi-fieldset {
+  border-radius: 14px;
+  border-color: var(--line);
+  background-color: color-mix(in srgb, var(--blush) 35%, var(--paper));
+}
+
+.gg-step .fi-fieldset > legend {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+/* The two simulator buttons stacked under the card, full width, so their labels never wrap. */
+/* fullWidth() makes Filament lay them out as a grid with one column per action: force one column. */
+.gg-sim-result-col .fi-ac.fi-width-full {
+  grid-template-columns: minmax(0, 1fr);
 }

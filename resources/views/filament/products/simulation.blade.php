@@ -1,93 +1,119 @@
 {{--
-    Result of the price simulator (App\ProfitSimulation). Tailwind utilities keep it readable in every
-    panel; the gg-sim-* classes get the canvas card look in /painel (resources/css/filament/painel/forms/pricing.css).
+    Result of the price simulator (App\ProfitSimulation), read top-down like the sum itself:
+    1. the ideal price for the goal (and the minimum to break even),
+    2. a receipt for the price being tested: sale − pieces − expenses − fee = what is left.
+    Tailwind utilities keep it readable in every panel; gg-sim-* classes get the canvas look in /painel
+    (resources/css/filament/painel/forms/pricing.css).
 --}}
+@php
+    use App\Money;
+
+    // "−R$ 86,26" instead of "R$ -86,26".
+    $money = fn (int $cents): string => ($cents < 0 ? '−' : '').Money::format(abs($cents));
+    $percent = fn (float $value): string => number_format($value, $value == floor($value) ? 0 : 1, ',', '.').'%';
+@endphp
+
 <div aria-live="polite" class="gg-sim space-y-4">
     @if ($message)
         <p class="gg-sim-message rounded-xl bg-gray-50 p-4 text-sm text-gray-700 dark:bg-white/5 dark:text-gray-300">{{ $message }}</p>
     @elseif ($result)
         @php
-            $outgoing = $result['purchase_cost'] + $result['expenses'] + $result['fees'];
-            // Shares of whichever is larger, revenue or what goes out, so a loss never overflows the bar.
-            $barTotal = max($result['revenue'], $outgoing, 1);
-            $segments = [
-                ['label' => 'Compra', 'value' => $result['purchase_cost'], 'class' => 'gg-sim-seg-cost bg-primary-600'],
-                ['label' => 'Despesas', 'value' => $result['expenses'], 'class' => 'gg-sim-seg-expenses bg-primary-300'],
-                ['label' => 'Taxas', 'value' => $result['fees'], 'class' => 'gg-sim-seg-fees bg-warning-500'],
-                ['label' => 'Lucro', 'value' => max(0, $result['profit']), 'class' => 'gg-sim-seg-profit bg-success-600'],
-            ];
-            $marginTone = match (true) {
-                $result['margin'] === null => 'muted',
-                $result['profit'] < 0 => 'bad',
+            $isLoss = $result['profit'] < 0;
+            $tone = match (true) {
+                ! $hasPrice || $result['margin'] === null => 'muted',
+                $isLoss => 'bad',
                 $result['margin'] >= $targetMargin => 'ok',
                 default => 'warn',
             };
+            $units = $quantity === 1 ? '1 unidade' : "{$quantity} unidades";
         @endphp
 
         <section class="gg-sim-card overflow-hidden rounded-xl ring-1 ring-gray-950/5 dark:ring-white/10">
+            {{-- 1. What to charge --}}
             <header class="gg-sim-head bg-primary-900 p-5 text-white">
-                <p class="gg-sim-head-label text-sm opacity-80">{{ $result['profit'] < 0 ? 'Prejuízo simulado' : 'Lucro simulado' }}</p>
-                <p class="gg-sim-head-value mt-1 text-3xl font-semibold">{{ \App\Money::format($result['profit']) }}</p>
-                <p @class([
-                    'gg-sim-pill mt-3 inline-flex rounded-full px-3 py-1 text-xs font-semibold',
-                    'gg-sim-pill-ok bg-success-100 text-success-800' => $marginTone === 'ok',
-                    'gg-sim-pill-warn bg-warning-100 text-warning-800' => $marginTone === 'warn',
-                    'gg-sim-pill-bad bg-danger-100 text-danger-800' => $marginTone === 'bad',
-                    'gg-sim-pill-muted bg-white/15 text-white' => $marginTone === 'muted',
-                ])>
-                    @if ($result['margin'] === null)
-                        Sem receita para calcular a margem
-                    @else
-                        {{ number_format($result['margin'], 1, ',', '.') }}% de margem · meta {{ number_format($targetMargin, 0, ',', '.') }}%
+                <p class="gg-sim-head-label text-sm opacity-80">Preço ideal para {{ $percent($targetMargin) }} de lucro</p>
+                <p class="gg-sim-head-value mt-1 text-3xl font-semibold">
+                    {{ $result['target_price'] !== null ? $money($result['target_price']) : '—' }}
+                    @if ($result['target_price'] !== null)
+                        <span class="gg-sim-head-unit text-sm font-normal opacity-80">por unidade</span>
+                    @endif
+                </p>
+                <p class="gg-sim-head-note mt-2 text-sm opacity-80">
+                    @if ($result['target_price'] === null)
+                        Taxa + lucro desejado passam de 100%: reduza um dos dois.
+                    @elseif ($result['break_even_price'] !== null)
+                        Abaixo de {{ $money($result['break_even_price']) }} você tem prejuízo.
                     @endif
                 </p>
             </header>
 
-            <div class="gg-sim-body space-y-4 bg-white p-5 dark:bg-gray-900">
-                <p class="text-sm text-gray-700 dark:text-gray-300">
-                    Entram <strong class="text-gray-950 dark:text-white">{{ \App\Money::format($result['revenue']) }}</strong>
-                    ({{ $quantity }} {{ $quantity === 1 ? 'unidade' : 'unidades' }}, já com o desconto) e saem
-                    <strong class="text-gray-950 dark:text-white">{{ \App\Money::format($outgoing) }}</strong>.
-                </p>
+            {{-- 2. What is left at the tested price --}}
+            <div class="gg-sim-body space-y-3 bg-white p-5 dark:bg-gray-900">
+                @if (! $hasPrice)
+                    <p class="gg-sim-empty text-sm text-gray-600 dark:text-gray-400">
+                        Digite um preço em <strong>Teste um preço</strong> ou use o preço ideal para ver quanto sobra em cada pedido.
+                    </p>
+                @else
+                    <p class="gg-sim-receipt-title text-sm font-semibold text-gray-950 dark:text-white">
+                        Vendendo a {{ $money($price) }} · {{ $units }}
+                    </p>
 
-                <div class="gg-sim-bar flex h-3 overflow-hidden rounded-full bg-gray-100 dark:bg-white/10" role="img" aria-label="Divisão do valor da venda entre compra, despesas, taxas e lucro">
-                    @foreach ($segments as $segment)
-                        <span class="{{ $segment['class'] }}" style="width: {{ round($segment['value'] * 100 / $barTotal, 2) }}%"></span>
-                    @endforeach
-                </div>
+                    <dl class="gg-sim-receipt space-y-1.5 text-sm">
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-gray-600 dark:text-gray-400">Você recebe{{ $discount > 0 ? ' (com desconto)' : '' }}</dt>
+                            <dd class="shrink-0 whitespace-nowrap font-medium tabular-nums text-gray-950 dark:text-white">{{ $money($result['revenue']) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-gray-600 dark:text-gray-400">− Custo das peças <span class="gg-sim-hint text-xs">({{ $money($unitCost) }}/un.)</span></dt>
+                            <dd class="shrink-0 whitespace-nowrap tabular-nums text-gray-950 dark:text-white">{{ $money(-$result['purchase_cost']) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-gray-600 dark:text-gray-400">− Embalagem, frete e outras</dt>
+                            <dd class="shrink-0 whitespace-nowrap tabular-nums text-gray-950 dark:text-white">{{ $money(-$result['expenses']) }}</dd>
+                        </div>
+                        <div class="flex justify-between gap-3">
+                            <dt class="text-gray-600 dark:text-gray-400">− Taxa ({{ $percent($feePercent) }})</dt>
+                            <dd class="shrink-0 whitespace-nowrap tabular-nums text-gray-950 dark:text-white">{{ $money(-$result['fees']) }}</dd>
+                        </div>
+                        <div @class([
+                            'gg-sim-total flex items-baseline justify-between gap-3 border-t border-gray-200 pt-2 dark:border-white/10',
+                            'gg-sim-total-loss' => $isLoss,
+                        ])>
+                            <dt class="font-semibold text-gray-950 dark:text-white">{{ $isLoss ? 'Prejuízo' : 'Sobra de lucro' }}</dt>
+                            <dd @class([
+                                'gg-sim-total-value shrink-0 whitespace-nowrap text-lg font-semibold tabular-nums',
+                                'text-danger-600 dark:text-danger-400' => $isLoss,
+                                'text-success-700 dark:text-success-400' => ! $isLoss,
+                            ])>{{ $money($result['profit']) }}</dd>
+                        </div>
+                    </dl>
 
-                <ul class="gg-sim-legend grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
-                    @foreach ($segments as $segment)
-                        <li class="flex items-center gap-2">
-                            <span class="{{ $segment['class'] }} size-2.5 shrink-0 rounded-full" aria-hidden="true"></span>
-                            <span class="text-gray-600 dark:text-gray-400">{{ $segment['label'] }}</span>
-                            <span class="ms-auto font-medium tabular-nums text-gray-950 dark:text-white">{{ \App\Money::format($segment['value']) }}</span>
-                        </li>
-                    @endforeach
-                </ul>
+                    <p @class([
+                        'gg-sim-pill inline-flex rounded-full px-3 py-1 text-xs font-semibold',
+                        'gg-sim-pill-ok bg-success-100 text-success-800' => $tone === 'ok',
+                        'gg-sim-pill-warn bg-warning-100 text-warning-800' => $tone === 'warn',
+                        'gg-sim-pill-bad bg-danger-100 text-danger-800' => $tone === 'bad',
+                        'gg-sim-pill-muted bg-gray-100 text-gray-700' => $tone === 'muted',
+                    ])>
+                        @if ($result['margin'] === null)
+                            Sem valor recebido para calcular a margem
+                        @else
+                            {{ $percent($result['margin']) }} de lucro ·
+                            {{ match ($tone) { 'ok' => 'atingiu a meta', 'warn' => 'abaixo da meta de '.$percent($targetMargin), default => 'prejuízo' } }}
+                        @endif
+                    </p>
+                @endif
 
-                <p class="gg-sim-unit text-xs text-gray-600 dark:text-gray-400">Cada unidade custou {{ \App\Money::format($unitCost) }}, com o frete e o desconto da compra.</p>
-
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
-                    <div class="gg-sim-tile rounded-xl bg-gray-50 p-4 dark:bg-white/5">
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Empata (lucro zero)</p>
-                        <p class="mt-1 text-lg font-semibold text-gray-950 dark:text-white">{{ $result['break_even_price'] !== null ? \App\Money::format($result['break_even_price']) : 'Taxa muito alta' }}</p>
-                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">Preço mínimo por unidade.</p>
-                    </div>
-                    <div class="gg-sim-tile rounded-xl bg-gray-50 p-4 dark:bg-white/5">
-                        <p class="text-sm text-gray-600 dark:text-gray-400">Preço p/ {{ number_format($targetMargin, 0, ',', '.') }}% de lucro</p>
-                        <p class="mt-1 text-lg font-semibold text-gray-950 dark:text-white">{{ $result['target_price'] !== null ? \App\Money::format($result['target_price']) : 'Reveja a taxa e o lucro desejado' }}</p>
-                        <p class="mt-1 text-xs text-gray-600 dark:text-gray-400">{{ $result['target_price'] !== null ? 'Por unidade. Você decide se quer usar.' : 'A soma dos percentuais deve ser menor que 100%.' }}</p>
-                    </div>
-                </div>
+                @if ($listingPrice !== null && $listingPrice > 0)
+                    <p class="gg-sim-listing text-xs text-gray-600 dark:text-gray-400">Hoje no anúncio: {{ $money($listingPrice) }}</p>
+                @endif
             </div>
         </section>
 
         @if ($quantity > $stock)
-            <p class="text-sm font-medium text-warning-700 dark:text-warning-400">Você está simulando {{ $quantity }} unidade(s), mas tem {{ $stock }} no estoque. A simulação é permitida; a venda dependerá de estoque disponível.</p>
+            <p class="text-sm font-medium text-warning-700 dark:text-warning-400">Você está testando {{ $units }}, mas tem {{ $stock }} no estoque.</p>
         @else
-            <p class="text-sm text-gray-600 dark:text-gray-400">Disponível no estoque: {{ $stock }} unidade(s).</p>
+            <p class="text-xs text-gray-600 dark:text-gray-400">{{ $stock }} {{ $stock === 1 ? 'unidade' : 'unidades' }} no estoque. Isto é só uma simulação: não registra vendas nem muda compras.</p>
         @endif
-        <p class="text-xs text-gray-600 dark:text-gray-400">Esta é uma estimativa com os custos informados. Inclua impostos e outras despesas nos campos acima, quando existirem. O simulador não registra vendas nem altera compras.</p>
     @endif
 </div>

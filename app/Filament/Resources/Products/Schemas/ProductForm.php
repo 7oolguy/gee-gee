@@ -122,7 +122,10 @@ class ProductForm
                         Fieldset::make('Sua meta')->columns(2)->schema([
                             TextInput::make('target_margin')->label('Lucro que você quer')
                                 ->numeric()->step('0.01')->rules(['decimal:0,2'])->minValue(0)->maxValue(99.99)->suffix('% da venda')->default('30.00')->required()->markAsRequired(false)->live(onBlur: true)
-                                ->helperText(fn (Get $get): string => self::goalHint($get)),
+                                ->helperText('Parte de cada venda que fica para vocês.'),
+                            // The goal in reais, big, in the space beside the field.
+                            View::make('filament.products.goal-value')
+                                ->viewData(fn (Get $get): array => self::goalValue($get)),
                         ]),
                         Fieldset::make('Teste um preço')->columns(3)->schema([
                             self::amount('simulation_price', 'Preço por unidade')->saved(false)->live(onBlur: true)
@@ -161,24 +164,23 @@ class ProductForm
     }
 
     /**
-     * Under "Lucro que você quer": the goal in reais at the ideal price ("30% = R$ 43,86 por unidade,
-     * vendendo a R$ 146,20"), or a generic example while there is nothing to price yet.
+     * The goal in reais at the ideal price, shown beside "Lucro que você quer": e.g. 30% = R$ 43,86
+     * per unit when selling at R$ 146,20. Null amounts while there is nothing to price yet.
+     *
+     * @return array{goal: string, profit: ?int, price: ?int, per: string}
      */
-    private static function goalHint(Get $get): string
+    private static function goalValue(Get $get): array
     {
         $data = self::simulationData($get);
-        $targetPrice = $data['result']['target_price'] ?? null;
-        $targetProfit = $data['targetProfit'] ?? null;
-
-        if ($targetPrice === null || $targetProfit === null) {
-            return 'Ex.: 30% de uma venda de R$ 100 = R$ 30 de lucro.';
-        }
-
+        $margin = (float) $get('target_margin');
         $quantity = (int) ($data['quantity'] ?? 1);
-        $per = $quantity === 1 ? 'por unidade' : "por pedido de {$quantity} unidades";
-        $goal = number_format((float) $get('target_margin'), (float) $get('target_margin') == floor((float) $get('target_margin')) ? 0 : 1, ',', '.');
 
-        return "{$goal}% = ".Money::format($targetProfit)." de lucro {$per}, vendendo a ".Money::format($targetPrice).'.';
+        return [
+            'goal' => number_format($margin, $margin == floor($margin) ? 0 : 1, ',', '.').'%',
+            'profit' => $data['targetProfit'] ?? null,
+            'price' => $data['result']['target_price'] ?? null,
+            'per' => $quantity === 1 ? 'por unidade' : "por pedido de {$quantity} unidades",
+        ];
     }
 
     /**

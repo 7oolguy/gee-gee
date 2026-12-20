@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Items\Tables;
 
+use App\Filament\Resources\Items\Actions\AdjustStockAction;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -81,6 +82,7 @@ class ItemsTable
                     ->query(fn (Builder $query): Builder => $query->where('quantity', '=', 0)),
             ])
             ->recordActions([
+                AdjustStockAction::make(),
                 EditAction::make(),
             ])
             ->toolbarActions([

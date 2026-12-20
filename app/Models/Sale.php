@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasOrderLines;
+use Carbon\CarbonInterface;
 use Database\Factories\SaleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,12 +37,19 @@ class Sale extends Model
         return -1;
     }
 
+    protected function stockDate(): ?CarbonInterface
+    {
+        return $this->sold_at;
+    }
+
     protected function messages(): array
     {
         return [
             'lines' => 'Inclua ao menos um item na venda.',
             'values' => 'Os valores devem ser positivos e o desconto não pode superar o total.',
             'stock' => 'Quantidade indisponível no estoque.',
+            'edited' => 'Correção da venda',
+            'deleted' => 'Venda excluída',
         ];
     }
 }

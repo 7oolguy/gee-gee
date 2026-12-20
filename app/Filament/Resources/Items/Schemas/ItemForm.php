@@ -54,12 +54,21 @@ class ItemForm
                             ->schema([
                                 TextInput::make('quantity')
                                     ->label('Quantidade em Estoque')
-                                    ->required()
+                                    ->numeric()
+                                    ->default(0)
+                                    ->disabled()
+                                    ->dehydrated(false)
+                                    ->visibleOn('edit')
+                                    ->helperText('Somente leitura: compras e vendas movimentam o estoque automaticamente. Para corrigir (contagem física, perda), use a ação "Ajustar estoque". O histórico fica em Movimentações.'),
+                                TextInput::make('initial_stock')
+                                    ->label('Estoque inicial')
                                     ->numeric()
                                     ->integer()
                                     ->minValue(0)
                                     ->default(0)
-                                    ->helperText('Compras aumentam e vendas reduzem esta quantidade. Use ajustes manuais apenas para corrigir o estoque inicial ou uma contagem física. O preço de venda fica na Loja.'),
+                                    ->dehydrated(false)
+                                    ->visibleOn('create')
+                                    ->helperText('Registrado como movimentação de ajuste "Estoque inicial".'),
                             ]),
                     ]),
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\HasOrderLines;
+use Carbon\CarbonInterface;
 use Database\Factories\PurchaseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -36,12 +37,19 @@ class Purchase extends Model
         return 1;
     }
 
+    protected function stockDate(): ?CarbonInterface
+    {
+        return $this->purchased_at;
+    }
+
     protected function messages(): array
     {
         return [
             'lines' => 'Inclua ao menos um item na compra.',
             'values' => 'Confira a quantidade e os valores da compra.',
             'stock' => 'Esta alteração deixaria o estoque negativo. Confira as vendas antes de alterar a compra.',
+            'edited' => 'Correção da compra',
+            'deleted' => 'Compra excluída',
         ];
     }
 }

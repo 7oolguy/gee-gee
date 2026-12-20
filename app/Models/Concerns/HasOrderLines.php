@@ -2,13 +2,16 @@
 
 namespace App\Models\Concerns;
 
-use App\Models\Item;
+use App\Models\StockMovementType;
 use App\Money;
 use App\OrderAllocation;
+use App\Stock;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Order header (purchase or sale) made of item lines. Every write goes through place()/revise()/delete(),
@@ -25,7 +28,10 @@ trait HasOrderLines
     /** +1 when the order adds stock (purchase), -1 when it takes stock out (sale). */
     abstract protected function stockSign(): int;
 
-    /** @return array{lines: string, values: string, stock: string} */
+    /** Business date of the order, stamped on its stock movements. */
+    abstract protected function stockDate(): ?CarbonInterface;
+
+    /** @return array{lines: string, values: string, stock: string, edited: string, deleted: string} */
     abstract protected function messages(): array;
 
     /** @param array<string, mixed> $data header fields plus `lines` (rows with optional `id`, `item_id`, `quantity`, `unit_value`) */
@@ -44,6 +50,7 @@ trait HasOrderLines
     {
         return $this->getConnection()->transaction(function () use ($data): static {
             $existing = $this->exists ? $this->lines()->get()->keyBy('id') : collect();
+            $isEdit = $existing->isNotEmpty(); // a header created empty (e.g. by a factory) is still a first placement
             $before = $this->quantitiesByItem($existing->all()); // snapshot: updating the models below overwrites it
             $incoming = $data['lines'] ?? $existing->map(fn ($line): array => $line->only(['id', 'item_id', 'quantity', 'unit_value']))->values()->all();
             $this->fill(Arr::except($data, ['lines', 'total_value']));
@@ -69,7 +76,7 @@ trait HasOrderLines
                 $row['id'] ? $existing[$row['id']]->update($attributes) : $this->lines()->create($attributes);
             }
 
-            $this->moveStock($before, $this->quantitiesByItem($rows));
+            $this->moveStock($before, $this->quantitiesByItem($rows), $isEdit ? $this->messages()['edited'] : null);
             $this->unsetRelation('lines');
 
             return $this;
@@ -95,9 +102,14 @@ trait HasOrderLines
                 return null;
             }
 
-            $this->moveStock($this->quantitiesByItem($this->lines()->get()->all()), []);
+            $this->moveStock($this->quantitiesByItem($this->lines()->get()->all()), [], $this->messages()['deleted']);
 
-            return parent::delete();
+            // A cancelled delete must also undo the stock reversal above, so abort the transaction.
+            if (! parent::delete()) {
+                throw new RuntimeException('Order delete was cancelled.');
+            }
+
+            return true;
         });
     }
 
@@ -159,25 +171,23 @@ trait HasOrderLines
     }
 
     /**
-     * Applies the net change per item, so a line moved or resized only touches the difference.
-     * Decrements are conditional: stock never goes negative.
+     * Applies the net change per item through the stock ledger, so a line moved or resized only records the
+     * difference. The movement's source is this order header; edits and deletes post compensating movements.
      *
      * @param  array<int, int>  $before
      * @param  array<int, int>  $after
      */
-    private function moveStock(array $before, array $after): void
+    private function moveStock(array $before, array $after, ?string $reason): void
     {
+        $type = $this->stockSign() > 0 ? StockMovementType::Purchase : StockMovementType::Sale;
+
         foreach (array_keys($before + $after) as $itemId) {
             $delta = $this->stockSign() * (($after[$itemId] ?? 0) - ($before[$itemId] ?? 0));
-
-            if ($delta > 0) {
-                Item::whereKey($itemId)->increment('quantity', $delta);
-            } elseif ($delta < 0) {
-                $updated = Item::whereKey($itemId)->where('quantity', '>=', -$delta)->decrement('quantity', -$delta);
-
-                if ($updated !== 1) {
-                    throw ValidationException::withMessages(['lines' => $this->messages()['stock']]);
-                }
+            try {
+                Stock::move($itemId, $delta, $type, $this, $reason, $this->messages()['stock'], $this->stockDate());
+            } catch (ValidationException) {
+                // Stock reports on `quantity`; order forms show errors on their `lines` repeater.
+                throw ValidationException::withMessages(['lines' => $this->messages()['stock']]);
             }
         }
     }

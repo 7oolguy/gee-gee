@@ -35,7 +35,7 @@ class ShopTest extends TestCase
     public function test_shop_lists_catalog_separately_from_inventory(): void
     {
         $product = Product::factory()->create(['title' => 'Kit de presentes']);
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
 
         $this->actingAs($user)->get('/admin/loja')->assertSuccessful()->assertSee('Kit de presentes');
         $this->get('/admin/loja/create')->assertSuccessful()->assertSee('Vamos testar o preço?');
@@ -44,7 +44,7 @@ class ShopTest extends TestCase
 
     public function test_catalog_saves_selected_item_photos_and_does_not_change_stock(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
         $item = Item::factory()->create(['quantity' => 7]);
         $image = ItemImage::factory()->for($item)->create();
         $this->actingAs($user);
@@ -65,7 +65,7 @@ class ShopTest extends TestCase
 
     public function test_catalog_rejects_photos_from_another_item(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
         $item = Item::factory()->create();
         $foreignImage = ItemImage::factory()->create();
         $this->actingAs($user);
@@ -83,7 +83,7 @@ class ShopTest extends TestCase
 
     public function test_simulator_uses_weighted_cost_and_allows_old_purchase_and_manual_scenarios(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
         $item = Item::factory()->create(['quantity' => 0]);
         $oldPurchase = Purchase::factory()->withLine($item, 2, '10.00')->create(['shipping_cost' => '4.00', 'discount' => '2.00', 'purchased_at' => '2026-01-10']);
         Purchase::factory()->withLine($item, 8, '20.00')->create(['shipping_cost' => '10.00', 'discount' => '2.00', 'purchased_at' => '2026-10-10']);
@@ -121,7 +121,7 @@ class ShopTest extends TestCase
         $item = Item::factory()->create(['quantity' => 0]);
         Purchase::factory()->withLine($item, 10)->create();
         Sale::factory()->withLine($item, 3)->create();
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->superAdmin()->create());
 
         Livewire::test(ListItems::class)
             ->assertTableColumnStateSet('purchase_items_sum_quantity', 10, $item)

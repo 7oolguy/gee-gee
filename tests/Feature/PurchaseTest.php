@@ -18,7 +18,7 @@ class PurchaseTest extends TestCase
 
     public function test_authenticated_user_can_view_purchases_list(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
         $purchases = Purchase::factory()->count(2)->withLine()->create();
 
         $response = $this->actingAs($user)->get('/admin/purchases');
@@ -135,7 +135,7 @@ class PurchaseTest extends TestCase
     public function test_purchase_form_creates_and_edits_multi_item_purchase(): void
     {
         [$a, $b] = Item::factory()->count(2)->create(['quantity' => 0]);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->superAdmin()->create());
 
         $create = Livewire::test(CreatePurchase::class)->fillForm([
             'supplier' => 'Shopee', 'purchased_at' => '2026-10-22', 'shipping_cost' => '6.00', 'discount' => '0.00',

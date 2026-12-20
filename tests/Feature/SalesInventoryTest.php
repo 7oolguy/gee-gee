@@ -124,7 +124,7 @@ class SalesInventoryTest extends TestCase
     {
         [$a, $b] = Item::factory()->count(2)->create(['quantity' => 5]);
         Product::factory()->for($a)->create(['sale_price' => '25.00']);
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->superAdmin()->create());
 
         // Selecting the item fills the unit price from its Product.
         $component = Livewire::test(CreateSale::class)->fillForm(['lines' => [['quantity' => 2]]]);

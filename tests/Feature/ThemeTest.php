@@ -13,7 +13,7 @@ class ThemeTest extends TestCase
 
     public function test_admin_panel_registers_and_renders_custom_theme(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
 
         $response = $this->actingAs($user)->get('/admin');
 

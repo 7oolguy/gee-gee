@@ -35,7 +35,7 @@ class LocalizationTest extends TestCase
 
     public function test_filament_admin_panel_renders_portuguese_navigation(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
 
         $response = $this->actingAs($user)->get('/admin');
 
@@ -49,7 +49,7 @@ class LocalizationTest extends TestCase
 
     public function test_filament_items_resource_displays_portuguese_table_columns(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
         Item::factory()->create(['name' => 'Teclado Mecânico']);
 
         $response = $this->actingAs($user)->get('/admin/items');
@@ -64,7 +64,7 @@ class LocalizationTest extends TestCase
 
     public function test_filament_purchases_resource_displays_portuguese_table_columns(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
         Purchase::factory()->withLine()->create(['supplier' => 'Distribuidora Tech']);
 
         $response = $this->actingAs($user)->get('/admin/purchases');

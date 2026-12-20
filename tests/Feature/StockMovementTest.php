@@ -117,7 +117,7 @@ class StockMovementTest extends TestCase
     public function test_adjust_stock_action_and_read_only_quantity_in_admin(): void
     {
         Filament::setCurrentPanel(Filament::getPanel('admin'));
-        $this->actingAs(User::factory()->create());
+        $this->actingAs(User::factory()->superAdmin()->create());
         $item = Item::factory()->create(['quantity' => 4]);
 
         $page = Livewire::test(EditItem::class, ['record' => $item->getKey()]);

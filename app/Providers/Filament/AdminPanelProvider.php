@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -41,6 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(fn (): string => asset('favicon-light.svg'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('favicons'))
             ->path('admin')
+            ->plugins([FilamentShieldPlugin::make()])
             ->login()
             ->databaseTransactions()
             ->colors([

@@ -15,7 +15,7 @@ class ItemTest extends TestCase
 
     public function test_authenticated_user_can_view_items_list(): void
     {
-        $user = User::factory()->create();
+        $user = User::factory()->superAdmin()->create();
         $items = Item::factory()->count(3)->create();
 
         $response = $this->actingAs($user)->get('/admin/items');

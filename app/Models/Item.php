@@ -34,6 +34,7 @@ class Item extends Model
         return [
             'quantity' => 'integer',
             'unit_value' => 'decimal:2',
+            'average_cost' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

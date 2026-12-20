@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\ItemCost;
 use App\Money;
 use Database\Factories\SellsFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,6 +31,7 @@ class Sells extends Model
             'shipping_cost' => 'decimal:2',
             'discount' => 'decimal:2',
             'total_value' => 'decimal:2',
+            'unit_cost' => 'decimal:2',
             'sold_at' => 'date',
         ];
     }
@@ -73,6 +75,12 @@ class Sells extends Model
                 throw ValidationException::withMessages(['quantity' => 'Quantidade indisponível no estoque.']);
             }
 
+            ItemCost::recalculate($this->item_id);
+            if ($previous && $previous->item_id !== $this->item_id) {
+                ItemCost::recalculate($previous->item_id);
+            }
+            $this->setAttribute('unit_cost', static::whereKey($this->getKey())->value('unit_cost'))->syncOriginalAttribute('unit_cost');
+
             $this->unsetRelation('item');
 
             return true;
@@ -91,6 +99,7 @@ class Sells extends Model
 
             if ($deleted) {
                 Item::whereKey($previous->item_id)->increment('quantity', $previous->quantity);
+                ItemCost::recalculate($previous->item_id);
             }
 
             return $deleted;

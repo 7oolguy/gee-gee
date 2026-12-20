@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\ItemCost;
 use App\Money;
 use Database\Factories\PurchaseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -66,6 +67,11 @@ class Purchase extends Model
                 Item::whereKey($this->item_id)->increment('quantity', $this->quantity);
             }
 
+            ItemCost::recalculate($this->item_id);
+            if ($previous && $previous->item_id !== $this->item_id) {
+                ItemCost::recalculate($previous->item_id);
+            }
+
             $this->unsetRelation('item');
 
             return true;
@@ -87,6 +93,8 @@ class Purchase extends Model
 
                 return false;
             }
+
+            ItemCost::recalculate($previous->item_id);
 
             return true;
         });

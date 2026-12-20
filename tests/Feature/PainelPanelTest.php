@@ -9,6 +9,8 @@ use App\Models\Item;
 use App\Models\Sale;
 use App\Models\User;
 use Filament\Facades\Filament;
+use Filament\Navigation\NavigationGroup;
+use Filament\Navigation\NavigationItem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Livewire\Livewire;
@@ -44,6 +46,18 @@ class PainelPanelTest extends TestCase
             ->assertSuccessful()
             ->assertSee('Bom dia, Geeily')
             ->assertSeeInOrder(['Painel', 'Estoque', '1 baixo', 'Compras', 'Vendas', 'Anúncios e preços', 'Equipe', 'Pessoas', 'Papéis e permissões']);
+    }
+
+    public function test_sidebar_items_keep_the_same_icon_when_active(): void
+    {
+        $this->actingAs(User::factory()->superAdmin()->create())->get('/painel')->assertSuccessful();
+
+        $items = collect(Filament::getPanel('painel')->getNavigation())
+            ->flatMap(fn (NavigationGroup $group): array => collect($group->getItems())->all())
+            ->filter(fn (NavigationItem $item): bool => $item->getLabel() !== 'Painel');
+
+        $this->assertNotEmpty($items);
+        $items->each(fn (NavigationItem $item) => $this->assertSame($item->getIcon(), $item->getActiveIcon(), $item->getLabel()));
     }
 
     public function test_sidebar_shows_the_user_card_with_role_and_logout(): void

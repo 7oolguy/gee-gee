@@ -127,6 +127,8 @@ class PainelPanelProvider extends PanelProvider
         return $resource::getNavigationItems()[0]
             ->label($label)
             ->icon($icon)
+            // The resource's own icon would come back as the active one (e.g. a bag for Vendas).
+            ->activeIcon($icon)
             ->group(null)
             ->visible(fn (): bool => $resource::canAccess());
     }

@@ -1,0 +1,143 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+:root {
+  --background: #FFF9F5;
+  --surface: #FFFFFF;
+  --surface-alt: #F9EEE9;
+  --surface-raised: #FFFFFF;
+  --foreground: #593727;
+  --muted-foreground: #775E53;
+  --primary: #593727;
+  --primary-foreground: #FFFFFF;
+  --accent: #C77D78;
+  --accent-foreground: #211B1B;
+  --border: #E7D8D0;
+  --success: #278064;
+  --warning: #A66A24;
+  --danger: #BF4F54;
+  --info: #416FB0;
+}
+
+.dark,
+:root.dark,
+html.dark {
+  --background: #211B1B;
+  --surface: #322828;
+  --surface-alt: #322828;
+  --surface-raised: #403434;
+  --foreground: #F5E8E2;
+  --muted-foreground: #CAB6AF;
+  --primary: #DFA19B;
+  --primary-foreground: #211B1B;
+  --accent: #DFA19B;
+  --accent-foreground: #211B1B;
+  --border: #514342;
+  --success: #84C9AC;
+  --warning: #E8B56F;
+  --danger: #F19398;
+  --info: #9BC2FA;
+}
+
+@layer components {
+  .fi-body {
+    background-color: var(--background);
+    color: var(--foreground);
+  }
+
+  .fi-sidebar,
+  .fi-sidebar-header {
+    background-color: var(--surface-alt);
+  }
+
+  .fi-topbar,
+  .fi-simple-main,
+  .fi-ta-ctn,
+  .fi-modal-window,
+  .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+  .fi-section.fi-aside > .fi-section-content-ctn {
+    background-color: var(--surface);
+    --tw-ring-color: var(--border);
+  }
+
+  .fi-simple-main {
+    border-radius: 1.5rem;
+    box-shadow: 0 16px 48px -24px color-mix(in srgb, var(--foreground) 20%, transparent);
+  }
+
+  .fi-simple-header .fi-logo {
+    height: 4rem !important;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  .fi-sidebar-item.fi-active > .fi-sidebar-item-btn {
+    background-color: var(--surface);
+  }
+
+  .fi-sidebar-item.fi-active .fi-sidebar-item-label,
+  .fi-sidebar-item.fi-active .fi-icon {
+    color: var(--primary);
+  }
+
+  .fi-ta-header-ctn,
+  .fi-ta-table thead {
+    background-color: var(--surface-alt);
+  }
+
+  .fi-input-wrp:not(.fi-disabled) {
+    background-color: var(--surface);
+  }
+
+  .fi-input-wrp:not(.fi-invalid):not(:focus-within) {
+    --tw-ring-color: var(--border);
+  }
+
+  .fi-input-wrp:not(.fi-invalid):focus-within {
+    --tw-ring-color: var(--primary);
+  }
+
+  .fi-dropdown-panel {
+    background-color: var(--surface-raised);
+    --tw-ring-color: var(--border);
+  }
+
+  .fi-header-heading,
+  .fi-simple-header-heading,
+  .fi-section-header-heading,
+  .fi-modal-heading {
+    font-family: var(--serif-font-family), Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    color: var(--foreground);
+  }
+
+  .fi-simple-header-heading {
+    font-size: 1.75rem;
+    line-height: 1.25;
+  }
+
+  .fi-header-subheading,
+  .fi-simple-header-subheading,
+  .fi-section-header-description,
+  .fi-modal-description {
+    color: var(--muted-foreground);
+  }
+
+}
+
+@layer utilities {
+  /* Override color utilities while preserving Filament's button interaction states. */
+  .fi-btn.fi-color-primary:not(.fi-outlined):not(label):not([aria-pressed]) {
+    --bg: var(--primary);
+    --text: var(--primary-foreground);
+    --hover-bg: color-mix(in srgb, var(--primary) 90%, var(--foreground));
+    --hover-text: var(--primary-foreground);
+    --dark-bg: var(--primary);
+    --dark-text: var(--primary-foreground);
+    --dark-hover-bg: color-mix(in srgb, var(--primary) 90%, var(--foreground));
+    --dark-hover-text: var(--primary-foreground);
+  }
+}

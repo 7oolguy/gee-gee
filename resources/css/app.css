@@ -1,0 +1,68 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+
+:root {
+  --background: #FFF9F5;
+  --surface: #FFFFFF;
+  --surface-alt: #F9EEE9;
+  --surface-raised: #FFFFFF;
+  --foreground: #593727;
+  --muted-foreground: #775E53;
+  --primary: #593727;
+  --primary-foreground: #FFFFFF;
+  --accent: #C77D78;
+  --accent-foreground: #211B1B;
+  --border: #E7D8D0;
+  --success: #278064;
+  --warning: #A66A24;
+  --danger: #BF4F54;
+  --info: #416FB0;
+}
+
+.dark,
+:root.dark,
+html.dark {
+  --background: #211B1B;
+  --surface: #322828;
+  --surface-alt: #322828;
+  --surface-raised: #403434;
+  --foreground: #F5E8E2;
+  --muted-foreground: #CAB6AF;
+  --primary: #DFA19B;
+  --primary-foreground: #211B1B;
+  --accent: #DFA19B;
+  --accent-foreground: #211B1B;
+  --border: #514342;
+  --success: #84C9AC;
+  --warning: #E8B56F;
+  --danger: #F19398;
+  --info: #9BC2FA;
+}
+
+@theme {
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+      'Segoe UI Symbol', 'Noto Color Emoji';
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-alt: var(--surface-alt);
+  --color-surface-raised: var(--surface-raised);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}

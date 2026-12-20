@@ -3,7 +3,6 @@
 namespace App\Filament\Painel\Pages;
 
 use App\Filament\Resources\Purchases\PurchaseResource;
-use App\Filament\Resources\Sales\SaleResource;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Pages\Dashboard as BaseDashboard;
@@ -58,8 +57,8 @@ class Dashboard extends BaseDashboard
             Action::make('newSale')
                 ->label('Nova venda')
                 ->icon(Heroicon::Plus)
-                ->url(fn (): string => SaleResource::getUrl('create'))
-                ->visible(fn (): bool => SaleResource::canCreate()),
+                ->url(fn (): string => NewSale::getUrl())
+                ->visible(fn (): bool => NewSale::canAccess()),
         ];
     }
 }

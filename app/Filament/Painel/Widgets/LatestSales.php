@@ -3,6 +3,7 @@
 namespace App\Filament\Painel\Widgets;
 
 use App\Filament\Resources\Sales\SaleResource;
+use App\Filament\Resources\Sales\Tables\SalesTable;
 use App\Models\Sale;
 use App\Money;
 use App\ProfitReport;
@@ -15,11 +16,6 @@ use Illuminate\Database\Eloquent\Builder;
 /** "Últimas vendas" with each sale's profit and margin (ProfitReport::forSale). */
 class LatestSales extends TableWidget
 {
-    /** Margin badge colours: at or above GOOD is green, at or above FAIR amber, below it red. */
-    private const GOOD_MARGIN = 30;
-
-    private const FAIR_MARGIN = 15;
-
     protected static ?int $sort = 4;
 
     protected int|string|array $columnSpan = ['md' => 2];
@@ -53,11 +49,7 @@ class LatestSales extends TableWidget
                     ->state(fn (Sale $record): float => ProfitReport::forSale($record)['margin'])
                     ->formatStateUsing(fn (float $state): string => number_format($state, 0, ',', '.').'%')
                     ->badge()
-                    ->color(fn (float $state): string => match (true) {
-                        $state >= self::GOOD_MARGIN => 'success',
-                        $state >= self::FAIR_MARGIN => 'warning',
-                        default => 'danger',
-                    })
+                    ->color(fn (float $state): string => SalesTable::marginColor($state))
                     ->alignEnd(),
             ])
             ->recordUrl(fn (Sale $record): string => SaleResource::getUrl('edit', ['record' => $record]))

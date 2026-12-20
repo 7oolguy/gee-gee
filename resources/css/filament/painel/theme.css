@@ -5,6 +5,8 @@
 @import './forms/pricing.css' layer(components);
 @import './forms/item.css' layer(components);
 @import './forms/team.css' layer(components);
+@import './forms/pos.css' layer(components);
+@import './forms/listings.css' layer(components);
 
 @source '../../../../app/Filament/**/*';
 @source '../../../../resources/views/filament/**/*';

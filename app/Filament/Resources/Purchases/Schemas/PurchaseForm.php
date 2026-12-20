@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Purchases\Schemas;
 
+use App\Money;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -10,6 +11,7 @@ use Filament\Schemas\Components\Grid;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Str;
+use InvalidArgumentException;
 
 class PurchaseForm
 {
@@ -133,12 +135,11 @@ class PurchaseForm
 
     public static function recalculateTotal(callable $get, callable $set): void
     {
-        $quantity = (float) ($get('quantity') ?? 1);
-        $unitValue = (float) ($get('unit_value') ?? 0);
-        $shipping = (float) ($get('shipping_cost') ?? 0);
-        $discount = (float) ($get('discount') ?? 0);
-
-        $total = max(0, ($quantity * $unitValue) + $shipping - $discount);
-        $set('total_value', number_format($total, 2, '.', ''));
+        try {
+            $total = Money::subtotal($get('quantity') ?? 1, $get('unit_value'), $get('shipping_cost')) - Money::cents($get('discount'));
+            $set('total_value', Money::decimal(max(0, $total)));
+        } catch (InvalidArgumentException) {
+            $set('total_value', null);
+        }
     }
 }

@@ -27,6 +27,14 @@ class Money
         return ($matches[1] === '-') ? -$cents : $cents;
     }
 
+    /**
+     * Subtotal in cents: quantity × unit value + shipping (discount not applied).
+     */
+    public static function subtotal(string|int|null $quantity, string|int|float|null $unitValue, string|int|float|null $shipping): int
+    {
+        return ((int) $quantity * self::cents($unitValue)) + self::cents($shipping);
+    }
+
     public static function decimal(int $cents): string
     {
         return ($cents < 0 ? '-' : '').intdiv(abs($cents), 100).'.'.str_pad((string) (abs($cents) % 100), 2, '0', STR_PAD_LEFT);

@@ -35,7 +35,13 @@ class SellsForm
             self::amount('unit_value', 'Preço de venda por unidade')->required(),
             self::amount('shipping_cost', 'Frete cobrado do cliente')->default('0.00')->required(),
             self::amount('discount', 'Desconto na venda')->default('0.00')->required()
-                ->maxValue(fn (Get $get): float => ((float) $get('quantity') * (float) $get('unit_value')) + (float) $get('shipping_cost')),
+                ->maxValue(function (Get $get): string {
+                    try {
+                        return Money::decimal(Money::subtotal($get('quantity'), $get('unit_value'), $get('shipping_cost')));
+                    } catch (InvalidArgumentException) {
+                        return '0.00';
+                    }
+                }),
             TextInput::make('total_value')->label('Total a receber')->prefix('R$')->readOnly()->saved(false)
                 ->afterStateHydrated(function (Get $get, Set $set): void {
                     self::recalculate($get, $set);
@@ -65,7 +71,7 @@ class SellsForm
     public static function recalculate(Get $get, Set $set): void
     {
         try {
-            $total = ((int) $get('quantity') * Money::cents($get('unit_value'))) + Money::cents($get('shipping_cost')) - Money::cents($get('discount'));
+            $total = Money::subtotal($get('quantity'), $get('unit_value'), $get('shipping_cost')) - Money::cents($get('discount'));
             $set('total_value', Money::decimal(max(0, $total)));
         } catch (InvalidArgumentException) {
             $set('total_value', null);

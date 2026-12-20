@@ -1,0 +1,53 @@
+# Render Blueprint: one free Docker web service. DB is external (TiDB Cloud Starter, MySQL-compatible).
+# Values marked `sync: false` are secrets: Render asks for them when the Blueprint is applied.
+services:
+  - type: web
+    name: gee-gee
+    runtime: docker
+    plan: free
+    region: virginia
+    branch: main
+    healthCheckPath: /up
+    envVars:
+      - key: PORT                 # serversideup/php listens on 8080
+        value: "8080"
+      - key: APP_NAME
+        value: "Gee&Gee"
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      - key: APP_KEY
+        sync: false
+      - key: APP_URL
+        sync: false
+      - key: APP_LOCALE
+        value: pt_BR
+      - key: APP_FALLBACK_LOCALE
+        value: pt_BR
+      - key: LOG_CHANNEL
+        value: stderr             # Render collects stdout/stderr
+      - key: DB_CONNECTION
+        value: mysql
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"             # TiDB port
+      - key: DB_DATABASE
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: MYSQL_ATTR_SSL_CA    # TiDB requires TLS; system CA bundle of the image
+        value: /etc/ssl/certs/ca-certificates.crt
+      - key: SESSION_DRIVER
+        value: database
+      - key: CACHE_STORE
+        value: database
+      - key: QUEUE_CONNECTION
+        value: database
+      - key: AUTORUN_ENABLED      # serversideup: migrate --force, storage:link, optimize on boot
+        value: "true"
+      - key: PHP_OPCACHE_ENABLE
+        value: "1"

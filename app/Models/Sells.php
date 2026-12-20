@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Money;
+use App\Stock;
 use Database\Factories\SellsFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -61,16 +62,13 @@ class Sells extends Model
                 return false;
             }
 
-            if ($previous) {
-                Item::whereKey($previous->item_id)->increment('quantity', $previous->quantity);
-            }
-
-            $reserved = Item::whereKey($this->item_id)
-                ->where('quantity', '>=', $this->quantity)
-                ->decrement('quantity', $this->quantity);
-
-            if ($reserved !== 1) {
-                throw ValidationException::withMessages(['quantity' => 'Quantidade indisponível no estoque.']);
+            if ($previous && $previous->item_id === $this->item_id) {
+                Stock::move($this->item_id, $previous->quantity - $this->quantity, StockMovementType::Sale, $this, 'Correção da venda');
+            } else {
+                if ($previous) {
+                    Stock::move($previous->item_id, $previous->quantity, StockMovementType::Sale, $this, 'Venda movida para outro item');
+                }
+                Stock::move($this->item_id, -$this->quantity, StockMovementType::Sale, $this);
             }
 
             $this->unsetRelation('item');
@@ -87,13 +85,9 @@ class Sells extends Model
             }
 
             $previous = static::query()->lockForUpdate()->findOrFail($this->getKey());
-            $deleted = parent::delete();
+            Stock::move($previous->item_id, $previous->quantity, StockMovementType::Sale, $this, 'Venda excluída');
 
-            if ($deleted) {
-                Item::whereKey($previous->item_id)->increment('quantity', $previous->quantity);
-            }
-
-            return $deleted;
+            return parent::delete();
         });
     }
 

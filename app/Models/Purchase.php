@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Money;
+use App\Stock;
 use Database\Factories\PurchaseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -13,6 +14,8 @@ class Purchase extends Model
 {
     /** @use HasFactory<PurchaseFactory> */
     use HasFactory;
+
+    private const NEGATIVE_MESSAGE = 'Esta alteração deixaria o estoque negativo. Confira as vendas antes de alterar a compra.';
 
     /** @var list<string> */
     protected $fillable = [
@@ -53,17 +56,12 @@ class Purchase extends Model
             }
 
             if ($previous && $previous->item_id === $this->item_id) {
-                $difference = $this->quantity - $previous->quantity;
-                if ($difference < 0) {
-                    self::removeStock($previous->item_id, -$difference);
-                } elseif ($difference > 0) {
-                    Item::whereKey($this->item_id)->increment('quantity', $difference);
-                }
+                Stock::move($this->item_id, $this->quantity - $previous->quantity, StockMovementType::Purchase, $this, 'Correção da compra', self::NEGATIVE_MESSAGE);
             } else {
                 if ($previous) {
-                    self::removeStock($previous->item_id, $previous->quantity);
+                    Stock::move($previous->item_id, -$previous->quantity, StockMovementType::Purchase, $this, 'Compra movida para outro item', self::NEGATIVE_MESSAGE);
                 }
-                Item::whereKey($this->item_id)->increment('quantity', $this->quantity);
+                Stock::move($this->item_id, $this->quantity, StockMovementType::Purchase, $this);
             }
 
             $this->unsetRelation('item');
@@ -80,25 +78,10 @@ class Purchase extends Model
             }
 
             $previous = static::query()->lockForUpdate()->findOrFail($this->getKey());
-            self::removeStock($previous->item_id, $previous->quantity);
+            Stock::move($previous->item_id, -$previous->quantity, StockMovementType::Purchase, $this, 'Compra excluída', self::NEGATIVE_MESSAGE);
 
-            if (! parent::delete()) {
-                Item::whereKey($previous->item_id)->increment('quantity', $previous->quantity);
-
-                return false;
-            }
-
-            return true;
+            return parent::delete();
         });
-    }
-
-    private static function removeStock(int $itemId, int $quantity): void
-    {
-        $updated = Item::whereKey($itemId)->where('quantity', '>=', $quantity)->decrement('quantity', $quantity);
-
-        if ($updated !== 1) {
-            throw ValidationException::withMessages(['quantity' => 'Esta alteração deixaria o estoque negativo. Confira as vendas antes de alterar a compra.']);
-        }
     }
 
     /** @return BelongsTo<Item, $this> */

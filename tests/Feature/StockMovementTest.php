@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Filament\Resources\Items\Pages\CreateItem;
+use App\Filament\Resources\Items\Pages\EditItem;
+use App\Models\Item;
+use App\Models\Purchase;
+use App\Models\Sells;
+use App\Models\StockMovement;
+use App\Models\StockMovementType;
+use App\Models\User;
+use App\Stock;
+use Filament\Facades\Filament;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class StockMovementTest extends TestCase
+{
+    use RefreshDatabase;
+
+    /** @return list<int> */
+    private function quantities(Item $item, StockMovementType $type): array
+    {
+        return $item->movements()->where('type', $type)->reorder('id')->pluck('quantity')->all();
+    }
+
+    public function test_purchase_create_edit_and_delete_write_compensating_movements(): void
+    {
+        $item = Item::factory()->create(['quantity' => 0]);
+        $purchase = Purchase::factory()->for($item)->create(['quantity' => 5]);
+
+        $this->assertSame('purchase', $item->movements()->first()->source_type);
+        $this->assertSame($purchase->id, $item->movements()->first()->source_id);
+
+        $purchase->update(['quantity' => 8]);
+        $purchase->update(['quantity' => 6]);
+        $this->assertSame([5, 3, -2], $this->quantities($item, StockMovementType::Purchase));
+
+        $purchase->delete();
+        $this->assertSame([5, 3, -2, -6], $this->quantities($item, StockMovementType::Purchase));
+        $this->assertSame(0, $item->fresh()->quantity);
+        $this->assertSame(4, $item->movements()->count(), 'history survives the deletion of its source');
+        $this->assertSame("Compra #{$purchase->id} (excluída)", $item->movements()->first()->getSourceLabel());
+    }
+
+    public function test_sale_create_edit_and_delete_write_compensating_movements(): void
+    {
+        $item = Item::factory()->create(['quantity' => 10]);
+        $sale = Sells::factory()->for($item)->create(['quantity' => 2]);
+        $sale->update(['quantity' => 5]);
+        $sale->update(['quantity' => 4]);
+        $this->assertSame([-2, -3, 1], $this->quantities($item, StockMovementType::Sale));
+        $this->assertSame(6, $item->fresh()->quantity);
+
+        $sale->delete();
+        $this->assertSame([-2, -3, 1, 4], $this->quantities($item, StockMovementType::Sale));
+        $this->assertSame(10, $item->fresh()->quantity);
+    }
+
+    public function test_changing_the_item_of_a_sale_moves_stock_between_items(): void
+    {
+        [$a, $b] = Item::factory()->count(2)->create(['quantity' => 10]);
+        $sale = Sells::factory()->for($a)->create(['quantity' => 3]);
+        $sale->update(['item_id' => $b->id]);
+
+        $this->assertSame(10, $a->fresh()->quantity);
+        $this->assertSame(7, $b->fresh()->quantity);
+    }
+
+    public function test_stock_never_goes_negative_and_nothing_is_recorded(): void
+    {
+        $item = Item::factory()->create(['quantity' => 1]);
+        $before = StockMovement::count();
+
+        try {
+            Sells::factory()->for($item)->create(['quantity' => 2]);
+            $this->fail('expected ValidationException');
+        } catch (ValidationException) {
+        }
+
+        $this->assertThrows(fn () => Stock::adjust($item, -2, 'Perda'), ValidationException::class);
+        $this->assertSame(1, $item->fresh()->quantity);
+        $this->assertSame($before, StockMovement::count());
+    }
+
+    public function test_adjustment_requires_a_reason(): void
+    {
+        $item = Item::factory()->create(['quantity' => 3]);
+
+        $this->assertThrows(fn () => Stock::adjust($item, 2, '  '), ValidationException::class);
+
+        Stock::adjustTo($item, 10, 'Contagem física');
+        $movement = $item->movements()->first();
+        $this->assertSame(10, $item->fresh()->quantity);
+        $this->assertSame(7, $movement->quantity);
+        $this->assertSame(StockMovementType::Adjustment, $movement->type);
+        $this->assertSame('Contagem física', $movement->reason);
+        $this->assertNull($movement->source_type);
+    }
+
+    public function test_adjust_stock_action_and_read_only_quantity_in_admin(): void
+    {
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+        $this->actingAs(User::factory()->create());
+        $item = Item::factory()->create(['quantity' => 4]);
+
+        $page = Livewire::test(EditItem::class, ['record' => $item->getKey()]);
+        $page->callAction('adjustStock', ['mode' => 'delta', 'amount' => -1, 'reason' => ''])
+            ->assertHasActionErrors(['reason' => 'required']);
+        $page = Livewire::test(EditItem::class, ['record' => $item->getKey()]);
+        $page->callAction('adjustStock', ['mode' => 'set', 'amount' => 9, 'reason' => 'Contagem física']);
+        $this->assertSame(9, $item->fresh()->quantity);
+
+        $page->fillForm(['name' => 'Novo nome', 'quantity' => 500])->call('save');
+        $this->assertSame(9, $item->fresh()->quantity);
+
+        Livewire::test(CreateItem::class)
+            ->fillForm(['name' => 'Camiseta', 'slug' => 'camiseta', 'initial_stock' => 12])
+            ->call('create')->assertHasNoFormErrors();
+        $created = Item::where('slug', 'camiseta')->first();
+        $this->assertSame(12, $created->quantity);
+        $this->assertSame('Estoque inicial', $created->movements()->first()->reason);
+    }
+
+    public function test_drift_command_reports_and_fixes(): void
+    {
+        $ok = Item::factory()->create(['quantity' => 5]);
+        $drifting = Item::factory()->create(['quantity' => 5]);
+        $drifting->forceFill(['quantity' => 9])->save();
+
+        $this->artisan('stock:check')->assertFailed()->expectsOutputToContain('1 item(ns) com divergência');
+        $this->artisan('stock:check --fix')->assertSuccessful();
+
+        $this->assertSame(5, $drifting->fresh()->quantity);
+        $this->assertSame(5, $ok->fresh()->quantity);
+        $this->artisan('stock:check')->assertSuccessful()->expectsOutputToContain('nenhuma divergência');
+    }
+
+    public function test_seeded_data_has_no_drift(): void
+    {
+        $this->seed();
+
+        $this->assertTrue(Stock::drift()->isEmpty());
+    }
+}

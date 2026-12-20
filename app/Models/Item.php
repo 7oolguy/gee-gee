@@ -80,6 +80,12 @@ class Item extends Model
         return $this->hasMany(Sells::class)->latest('sold_at');
     }
 
+    /** @return HasMany<StockMovement, $this> */
+    public function movements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class)->latest('occurred_at')->latest('id');
+    }
+
     /** @return HasOne<Product, $this> */
     public function product(): HasOne
     {

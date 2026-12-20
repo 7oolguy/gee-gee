@@ -64,18 +64,16 @@ class Item extends Model
         ]);
     }
 
-    /**
-     * @return HasMany<Purchase, $this>
-     */
-    public function purchases(): HasMany
+    /** @return HasMany<PurchaseItem, $this> */
+    public function purchaseItems(): HasMany
     {
-        return $this->hasMany(Purchase::class)->latest('purchased_at');
+        return $this->hasMany(PurchaseItem::class);
     }
 
-    /** @return HasMany<Sale, $this> */
-    public function sales(): HasMany
+    /** @return HasMany<SaleItem, $this> */
+    public function saleItems(): HasMany
     {
-        return $this->hasMany(Sale::class)->latest('sold_at');
+        return $this->hasMany(SaleItem::class);
     }
 
     /** @return HasOne<Product, $this> */

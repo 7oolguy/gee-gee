@@ -43,12 +43,12 @@ class ItemsTable
                         $state <= 5 => 'warning',
                         default => 'success',
                     }),
-                TextColumn::make('purchases_sum_quantity')
-                    ->sum('purchases', 'quantity')->label('Comprados')->numeric()->default(0)->sortable(),
-                TextColumn::make('sales_sum_quantity')
-                    ->sum('sales', 'quantity')->label('Vendidos')->numeric()->default(0)->sortable(),
-                TextColumn::make('purchases_count')
-                    ->counts('purchases')
+                TextColumn::make('purchase_items_sum_quantity')
+                    ->sum('purchaseItems', 'quantity')->label('Comprados')->numeric()->default(0)->sortable(),
+                TextColumn::make('sale_items_sum_quantity')
+                    ->sum('saleItems', 'quantity')->label('Vendidos')->numeric()->default(0)->sortable(),
+                TextColumn::make('purchase_items_count')
+                    ->counts('purchaseItems')
                     ->label('Nº de compras')
                     ->badge()
                     ->color('info')

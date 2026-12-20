@@ -4,11 +4,15 @@ namespace App\Filament\Resources\Sales\Schemas;
 
 use App\Models\Item;
 use App\Money;
+use App\OrderAllocation;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
@@ -16,59 +20,42 @@ use InvalidArgumentException;
 
 class SaleForm
 {
-    public static function configure(Schema $schema, bool $includeItemSelect = true): Schema
+    public static function configure(Schema $schema): Schema
     {
-        $fields = [];
-
-        if ($includeItemSelect) {
-            $fields[] = Select::make('item_id')->label('Item vendido')->relationship('item', 'name')
-                ->searchable()->preload()->required()->live()
-                ->afterStateUpdated(function (Get $get, Set $set, ?string $state): void {
-                    $set('unit_value', $state ? (Item::find($state)?->product?->sale_price ?? '0.00') : '0.00');
-                    self::recalculate($get, $set);
-                });
-        }
-
-        $fields = array_merge($fields, [
-            TextInput::make('quantity')->label('Quantidade vendida')->integer()->minValue(1)->default(1)->required()
-                ->helperText('O estoque é reduzido ao salvar e devolvido se esta venda for excluída.'),
-            self::amount('unit_value', 'Preço de venda por unidade')->required(),
-            self::amount('shipping_cost', 'Frete cobrado do cliente')->default('0.00')->required(),
-            self::amount('discount', 'Desconto na venda')->default('0.00')->required()
-                ->maxValue(fn (Get $get): float => ((float) $get('quantity') * (float) $get('unit_value')) + (float) $get('shipping_cost')),
-            TextInput::make('total_value')->label('Total a receber')->prefix('R$')->readOnly()->saved(false)
-                ->afterStateHydrated(function (Get $get, Set $set): void {
-                    self::recalculate($get, $set);
-                }),
-            DatePicker::make('sold_at')->label('Data da venda')->default(now())->required(),
-            TextInput::make('customer_name')->label('Nome do cliente')->maxLength(255),
-            Textarea::make('notes')->label('Observações')->rows(3)->columnSpanFull(),
-        ]);
-
-        foreach ($fields as $field) {
-            if (in_array($field->getName(), ['quantity', 'unit_value', 'shipping_cost', 'discount'], true)) {
-                $field->live(onBlur: true)->afterStateUpdated(fn (Get $get, Set $set) => self::recalculate($get, $set));
-            }
-        }
-
         return $schema->components([
-            Section::make('Registrar uma venda')->description('Informe o que foi vendido. A Loja é o catálogo; aqui fica o histórico de vendas realizadas.')
-                ->columns(2)->schema($fields)->columnSpanFull(),
+            Section::make('Registrar uma venda')
+                ->description('Uma venda pode ter vários itens. A Loja é o catálogo; aqui fica o histórico de vendas realizadas.')
+                ->columns(2)->columnSpanFull()->schema([
+                    DatePicker::make('sold_at')->label('Data da venda')->default(now())->required(),
+                    TextInput::make('customer_name')->label('Nome do cliente')->maxLength(255),
+                ]),
+            Section::make('Itens vendidos')
+                ->description('O estoque é reduzido ao salvar e devolvido se a venda for excluída. O frete e o desconto são rateados entre os itens proporcionalmente ao valor de cada um.')
+                ->columnSpanFull()->schema([
+                    Repeater::make('lines')->label('Itens')->live()->minItems(1)->addActionLabel('Adicionar item')->columns(3)->schema([
+                        Hidden::make('id'),
+                        Select::make('item_id')->label('Item vendido')->required()->searchable()->live()
+                            ->options(fn (): array => Item::query()->orderBy('name')->pluck('name', 'id')->all())
+                            ->afterStateUpdated(fn (Set $set, ?string $state) => $set('unit_value', $state ? (Item::find($state)?->product?->sale_price ?? '0.00') : '0.00')),
+                        TextInput::make('quantity')->label('Quantidade vendida')->integer()->minValue(1)->default(1)->required()->live(onBlur: true),
+                        TextInput::make('unit_value')->label('Preço de venda por unidade')->numeric()->minValue(0)->step('0.01')->prefix('R$')->required()->live(onBlur: true),
+                    ]),
+                ]),
+            Section::make('Frete, desconto e total')->columns(2)->columnSpanFull()->schema([
+                TextInput::make('shipping_cost')->label('Frete cobrado do cliente')->numeric()->minValue(0)->step('0.01')->prefix('R$')->default('0.00')->required()->live(onBlur: true),
+                TextInput::make('discount')->label('Desconto na venda')->numeric()->minValue(0)->step('0.01')->prefix('R$')->default('0.00')->required()->live(onBlur: true),
+                Text::make(fn (Get $get): string => 'Total a receber: '.self::total($get))->weight('bold')->columnSpanFull(),
+                Textarea::make('notes')->label('Observações')->rows(3)->columnSpanFull(),
+            ]),
         ]);
     }
 
-    private static function amount(string $name, string $label): TextInput
-    {
-        return TextInput::make($name)->label($label)->numeric()->minValue(0)->maxValue(99999999.99)->step('0.01')->rules(['decimal:0,2'])->prefix('R$');
-    }
-
-    public static function recalculate(Get $get, Set $set): void
+    private static function total(Get $get): string
     {
         try {
-            $total = ((int) $get('quantity') * Money::cents($get('unit_value'))) + Money::cents($get('shipping_cost')) - Money::cents($get('discount'));
-            $set('total_value', Money::decimal(max(0, $total)));
+            return Money::format(OrderAllocation::total($get('lines') ?? [], $get('shipping_cost'), $get('discount')));
         } catch (InvalidArgumentException) {
-            $set('total_value', null);
+            return '—';
         }
     }
 }

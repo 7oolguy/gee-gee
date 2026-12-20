@@ -13,13 +13,19 @@ class SaleFactory extends Factory
     public function definition(): array
     {
         return [
-            'item_id' => Item::factory()->state(['quantity' => 10]),
-            'quantity' => 1,
-            'unit_value' => '49.90',
+            'customer_name' => fake()->name(),
+            'sold_at' => fake()->date(),
             'shipping_cost' => '0.00',
             'discount' => '0.00',
-            'sold_at' => fake()->date(),
-            'customer_name' => fake()->name(),
+            'notes' => fake()->optional()->sentence(),
         ];
+    }
+
+    /** Adds a line after creation, taking stock from the item (a new one with 10 units when omitted); call it once per line. */
+    public function withLine(?Item $item = null, int $quantity = 1, string $unitValue = '49.90'): static
+    {
+        return $this->afterCreating(fn (Sale $sale) => $sale->addLine([
+            'item_id' => ($item ?? Item::factory()->create(['quantity' => 10]))->id, 'quantity' => $quantity, 'unit_value' => $unitValue,
+        ]));
     }
 }

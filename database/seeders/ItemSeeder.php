@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use App\Models\Item;
 use App\Models\ItemImage;
-use App\Models\Purchase;
 use Illuminate\Database\Seeder;
 
 class ItemSeeder extends Seeder
@@ -17,7 +16,6 @@ class ItemSeeder extends Seeder
         Item::factory()
             ->count(10)
             ->has(ItemImage::factory()->count(2), 'images')
-            ->has(Purchase::factory()->count(3), 'purchases')
             ->create();
     }
 }

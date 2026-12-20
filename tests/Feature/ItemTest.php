@@ -46,13 +46,11 @@ class ItemTest extends TestCase
             'is_primary' => true,
         ]);
 
-        $purchase = Purchase::factory()->create([
-            'item_id' => $item->id,
-        ]);
+        $purchase = Purchase::factory()->withLine($item, 2)->create();
 
         $this->assertCount(1, $item->images);
         $this->assertEquals($image->id, $item->primaryImage->id);
-        $this->assertCount(1, $item->purchases);
-        $this->assertEquals($purchase->id, $item->purchases->first()->id);
+        $this->assertCount(1, $item->purchaseItems);
+        $this->assertEquals($purchase->id, $item->purchaseItems->first()->purchase_id);
     }
 }

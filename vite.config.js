@@ -10,6 +10,7 @@ export default defineConfig({
                 'resources/css/app.css',
                 'resources/js/app.js',
                 'resources/css/filament/admin/theme.css',
+                'resources/css/filament/painel/theme.css',
             ],
             refresh: true,
             fonts: [
@@ -20,6 +21,12 @@ export default defineConfig({
                 }),
                 bunny('Lora', {
                     weights: [500],
+                    optimizedFallbacks: false,
+                }),
+                // Display face of the /painel panel (design canvas "papelaria rosé").
+                bunny('Fraunces', {
+                    weights: [400, 500],
+                    styles: ['normal', 'italic'],
                     optimizedFallbacks: false,
                 }),
             ],

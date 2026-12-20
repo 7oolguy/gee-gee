@@ -45,39 +45,7 @@ class AdminPanelProvider extends PanelProvider
             ->plugins([FilamentShieldPlugin::make()->navigationGroup('Acesso')->navigationSort(2)])
             ->login()
             ->databaseTransactions()
-            ->colors([
-                'primary' => [
-                    50 => '#FFF9F5',
-                    100 => '#F9EEE9',
-                    200 => '#E7D8D0',
-                    300 => '#E8BCB5',
-                    400 => '#DFA19B',
-                    500 => '#C77D78',
-                    600 => '#593727',
-                    700 => '#482C20',
-                    800 => '#3B261D',
-                    900 => '#30211C',
-                    950 => '#211B1B',
-                ],
-                'accent' => Color::hex('#C77D78'),
-                'danger' => Color::hex('#BF4F54'),
-                'warning' => Color::hex('#A66A24'),
-                'success' => Color::hex('#278064'),
-                'info' => Color::hex('#416FB0'),
-                'gray' => [
-                    50 => '#FFF9F5',
-                    100 => '#F9EEE9',
-                    200 => '#E7D8D0',
-                    300 => '#D8C7BF',
-                    400 => '#CAB6AF',
-                    500 => '#967F75',
-                    600 => '#775E53',
-                    700 => '#514342',
-                    800 => '#403434',
-                    900 => '#322828',
-                    950 => '#211B1B',
-                ],
-            ])
+            ->colors(self::colors())
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverPages(in: app_path('Filament/Pages'), for: 'App\Filament\Pages')
@@ -103,5 +71,47 @@ class AdminPanelProvider extends PanelProvider
             ->authMiddleware([
                 Authenticate::class,
             ]);
+    }
+
+    /**
+     * Brand palette shared by every panel (/admin and /painel), so both stay on the same rosé and brown.
+     *
+     * @return array<string, array<int, string>|string>
+     */
+    public static function colors(): array
+    {
+        return [
+            'primary' => [
+                50 => '#FFF9F5',
+                100 => '#F9EEE9',
+                200 => '#E7D8D0',
+                300 => '#E8BCB5',
+                400 => '#DFA19B',
+                500 => '#C77D78',
+                600 => '#593727',
+                700 => '#482C20',
+                800 => '#3B261D',
+                900 => '#30211C',
+                950 => '#211B1B',
+            ],
+            'accent' => Color::hex('#C77D78'),
+            'danger' => Color::hex('#BF4F54'),
+            'warning' => Color::hex('#A66A24'),
+            'success' => Color::hex('#278064'),
+            'info' => Color::hex('#416FB0'),
+            'gray' => [
+                50 => '#FFF9F5',
+                100 => '#F9EEE9',
+                200 => '#E7D8D0',
+                300 => '#D8C7BF',
+                400 => '#CAB6AF',
+                500 => '#967F75',
+                600 => '#775E53',
+                700 => '#514342',
+                800 => '#403434',
+                900 => '#322828',
+                950 => '#211B1B',
+            ],
+        ];
     }
 }

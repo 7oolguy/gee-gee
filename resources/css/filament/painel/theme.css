@@ -1,0 +1,575 @@
+@import '../../../../vendor/filament/filament/resources/css/theme.css';
+
+@source '../../../../app/Filament/**/*';
+@source '../../../../resources/views/filament/**/*';
+
+/*
+ * /painel ("Gestão" on the design canvas): "papelaria rosé" — cream paper, brown ink, rosé accents,
+ * a dark brown sidebar and Fraunces display type. Light only (the panel disables dark mode).
+ *
+ * Filament's component rules share this layer and are often nested (higher specificity), so many
+ * selectors below repeat Filament's own selector on purpose: same specificity, later in the file,
+ * so ours wins. Reduced motion needs no guard here: Filament's base layer already shortens every
+ * animation and transition when the OS asks for it.
+ */
+:root {
+  --cream: #FFF9F5;
+  --paper: #FFFFFF;
+  --blush: #F9EEE9;
+  --blush-2: #F3E1D9;
+  --ink: #593727;
+  --ink-2: #3B2318;
+  --muted: #775E53;
+  --line: #E7D8D0;
+  --rose: #C77D78;
+  --rose-ink: #9E4E49;
+  --rose-soft: #F6DEDB;
+  --on-sidebar: #F5E8E2;
+  --on-sidebar-muted: #CAB6AF;
+  --radius: 18px;
+  --shadow: 0 1px 2px rgb(89 55 39 / 0.06), 0 8px 24px -12px rgb(89 55 39 / 0.18);
+  --shadow-raised: 0 2px 4px rgb(89 55 39 / 0.08), 0 24px 60px -20px rgb(59 35 24 / 0.45);
+  --overlay: rgb(59 35 24 / 0.45);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --focus-ring: 2px solid var(--rose);
+}
+
+@keyframes gg-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@layer components {
+  /*
+   * The shared gray-500 (#967F75) is ~3.8:1 on white; muted brown passes 4.5:1. Both names are set
+   * because Tailwind's --color-gray-500 is resolved at :root and would not follow --gray-500.
+   */
+  .fi-body {
+    background-color: var(--cream);
+    color: var(--ink);
+    --gray-500: var(--muted);
+    --color-gray-500: var(--muted);
+  }
+
+  /* Motion: one calmer duration and easing for everything interactive (Filament ships 75ms). */
+  .fi-btn,
+  .fi-icon-btn,
+  .fi-link,
+  .fi-sidebar-item-btn,
+  .fi-tabs-item,
+  .fi-dropdown-list-item,
+  .fi-global-search-result,
+  .fi-input-wrp {
+    transition-duration: 150ms;
+    transition-timing-function: var(--ease);
+  }
+
+  /* ── Sidebar: dark brown, cream text, the active item as a cream pill ── */
+  .fi-sidebar,
+  .fi-sidebar-header,
+  .fi-body-has-topbar .fi-sidebar-header {
+    background-color: var(--ink-2);
+    color: var(--on-sidebar);
+    box-shadow: none;
+    border-color: transparent;
+  }
+
+  .fi-sidebar-header .fi-logo.fi-logo-light {
+    display: none;
+  }
+
+  .fi-sidebar-header .fi-logo.fi-logo-dark {
+    display: flex;
+  }
+
+  .fi-sidebar-nav {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(245 232 226 / 0.25) transparent;
+  }
+
+  .fi-sidebar-close-overlay {
+    background-color: var(--overlay);
+  }
+
+  .fi-sidebar-group-btn {
+    padding: 0.25rem 0.75rem 0.5rem;
+  }
+
+  .fi-sidebar-group-label {
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--on-sidebar-muted);
+  }
+
+  .fi-sidebar-group-collapse-btn,
+  .fi-sidebar-group-btn .fi-icon {
+    color: var(--on-sidebar-muted);
+  }
+
+  .fi-sidebar-group-collapse-btn {
+    transition-duration: 200ms;
+  }
+
+  .fi-sidebar-item-btn {
+    border-radius: 12px;
+    padding: 0.625rem 0.75rem;
+    column-gap: 0.75rem;
+  }
+
+  .fi-sidebar-item-label,
+  .fi-sidebar-item-btn > .fi-icon {
+    color: var(--on-sidebar);
+  }
+
+  /* Matches Filament's (0,4,0) hover/focus rule, which would paint a near-white pill. */
+  .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover,
+  .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible {
+    background-color: rgb(245 232 226 / 0.1);
+  }
+
+  .fi-sidebar-item.fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .fi-sidebar-item.fi-active > .fi-sidebar-item-btn,
+  .fi-sidebar-item.fi-active.fi-sidebar-item-has-url > .fi-sidebar-item-btn:hover,
+  .fi-sidebar-item.fi-active.fi-sidebar-item-has-url > .fi-sidebar-item-btn:focus-visible {
+    background-color: var(--cream);
+  }
+
+  .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-sidebar-item-label,
+  .fi-sidebar-item.fi-active > .fi-sidebar-item-btn > .fi-icon {
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+
+  /* ── No topbar: the logo sits in the sidebar header, search below it ── */
+  .fi-sidebar-header {
+    padding: 1.75rem 1.25rem 0.75rem;
+    height: auto;
+  }
+
+  .fi-sidebar-header-controls {
+    padding-inline: 1rem;
+  }
+
+  /* Global search on brown: a translucent cream field instead of a white box. */
+  .fi-sidebar-header-controls .fi-input-wrp:not(.fi-disabled) {
+    background-color: rgb(245 232 226 / 0.08);
+    --tw-ring-color: rgb(245 232 226 / 0.18);
+  }
+
+  .fi-sidebar-header-controls .fi-input,
+  .fi-sidebar-header-controls .fi-input-wrp .fi-icon {
+    color: var(--on-sidebar);
+  }
+
+  .fi-sidebar-header-controls .fi-input::placeholder {
+    color: var(--on-sidebar-muted);
+  }
+
+  /* Mobile menu button that replaces the topbar on small screens. */
+  .fi-layout-sidebar-toggle-btn-ctn {
+    background-color: var(--cream);
+    box-shadow: 0 1px 0 var(--line);
+  }
+
+  /* ── User card pinned to the sidebar's foot (resources/views/filament/painel/sidebar-user-card) ── */
+  .gg-user-card {
+    margin: 0.75rem 1rem 1.25rem;
+    padding: 0.875rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: var(--ink);
+    border-radius: 16px;
+  }
+
+  .gg-user-card-avatar {
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background-color: var(--rose);
+    color: #2B1810;
+    font-weight: 700;
+    font-size: 0.9375rem;
+  }
+
+  .gg-user-card-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .gg-user-card-name {
+    font-size: 0.875rem;
+    color: var(--cream);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .gg-user-card-role {
+    font-size: 0.75rem;
+    color: var(--on-sidebar-muted);
+  }
+
+  .gg-user-card-logout {
+    width: 2.25rem;
+    height: 2.25rem;
+    display: grid;
+    place-items: center;
+    border-radius: 10px;
+    color: var(--on-sidebar);
+    cursor: pointer;
+    transition: background-color 150ms var(--ease);
+  }
+
+  .gg-user-card-logout:hover {
+    background-color: rgb(245 232 226 / 0.12);
+  }
+
+  .gg-user-card-logout:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  .gg-user-card-logout-icon {
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+
+  /* ── Headings: Fraunces display ── */
+  .fi-header-heading,
+  .fi-simple-header-heading,
+  .fi-section .fi-section-header-heading,
+  .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-heading,
+  .fi-ta-ctn .fi-ta-header .fi-ta-header-heading,
+  .fi-ta-empty-state .fi-ta-empty-state-heading {
+    font-family: var(--font-family-serif), Georgia, serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    color: var(--ink-2);
+  }
+
+  .fi-header-heading {
+    font-size: 2.5rem;
+    line-height: 1.1;
+  }
+
+  .fi-section .fi-section-header-heading {
+    font-size: 1.5rem;
+    line-height: 1.2;
+  }
+
+  /* A touch smaller than sections: table widgets sit in narrow columns next to header actions. */
+  .fi-ta-ctn .fi-ta-header .fi-ta-header-heading {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .fi-modal > .fi-modal-window-ctn > .fi-modal-window .fi-modal-heading {
+    font-size: 1.375rem;
+    line-height: 1.2;
+  }
+
+  .fi-ta-empty-state .fi-ta-empty-state-heading {
+    font-size: 1.125rem;
+  }
+
+  .fi-header-subheading,
+  .fi-simple-header-subheading,
+  .fi-section .fi-section-header-description,
+  .fi-ta-ctn .fi-ta-header .fi-ta-header-description,
+  .fi-modal-description {
+    color: var(--muted);
+  }
+
+  /* ── Cards: white paper, warm line, soft shadow, 18px corners ── */
+  .fi-section:not(.fi-section-not-contained):not(.fi-aside),
+  .fi-section.fi-aside > .fi-section-content-ctn,
+  .fi-ta-ctn,
+  .fi-wi-stats-overview-stat,
+  .fi-simple-main {
+    background-color: var(--paper);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    --tw-ring-color: var(--line);
+  }
+
+  .fi-simple-main {
+    border-radius: 1.5rem;
+    animation: gg-rise 280ms var(--ease) both;
+  }
+
+  .fi-simple-header .fi-logo {
+    height: 4rem !important;
+    max-width: 100%;
+    object-fit: contain;
+  }
+
+  /* ── Modals: lifted off a warm overlay ── */
+  .fi-modal > .fi-modal-window-ctn > .fi-modal-window {
+    box-shadow: var(--shadow-raised);
+    --tw-ring-color: var(--line);
+  }
+
+  .fi-modal:not(.fi-modal-slide-over):not(.fi-width-screen) > .fi-modal-window-ctn > .fi-modal-window {
+    border-radius: var(--radius);
+  }
+
+  .fi-modal > .fi-modal-close-overlay {
+    background-color: var(--overlay);
+    backdrop-filter: blur(2px);
+  }
+
+  /* ── KPI cards: 13px muted label, Fraunces number, 12px bold delta ── */
+  .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-value {
+    font-family: var(--font-family-serif), Georgia, serif;
+    font-weight: 500;
+    font-size: 2.125rem;
+    line-height: 1.1;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fi-wi-stats-overview-stat .fi-wi-stats-overview-stat-description {
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  /* ── Tables: uppercase muted headers, warm row hover ── */
+  .fi-ta-header-ctn,
+  .fi-ta-table thead {
+    background-color: var(--paper);
+  }
+
+  .fi-ta-table thead th {
+    background-color: var(--blush);
+  }
+
+  .fi-ta-table .fi-ta-header-cell {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .fi-ta-header-cell .fi-ta-header-cell-sort-btn {
+    color: inherit;
+  }
+
+  .fi-ta-table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .fi-ta-row {
+    transition-duration: 150ms;
+  }
+
+  .fi-ta-row.fi-clickable {
+    cursor: pointer;
+  }
+
+  .fi-ta-row.fi-clickable:hover {
+    background-color: color-mix(in srgb, var(--blush) 60%, white);
+  }
+
+  /* Square photo thumbs (canvas "thumb"); circular columns keep Filament's shape. */
+  .fi-ta-image:not(.fi-circular) img {
+    border-radius: 10px;
+    background-color: var(--blush);
+  }
+
+  .fi-ta-empty-state .fi-ta-empty-state-icon-bg {
+    background-color: var(--rose-soft);
+  }
+
+  .fi-ta-empty-state .fi-ta-empty-state-icon-bg .fi-icon {
+    color: var(--rose-ink);
+  }
+
+  /* ── Badges: pills with a status dot ── */
+  .fi-badge {
+    border-radius: 999px;
+    min-height: 1.625rem;
+    padding-inline: 0.625rem;
+    font-weight: 600;
+  }
+
+  .fi-badge:not(.fi-size-xs):not(:has(> .fi-icon))::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    flex: none;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+
+  /* ── Buttons and links ── */
+  .fi-btn {
+    border-radius: 999px;
+    min-height: 2.75rem;
+    padding-inline: 1.25rem;
+  }
+
+  .fi-btn.fi-size-sm {
+    min-height: 2.25rem;
+    padding-inline: 0.875rem;
+  }
+
+  .fi-btn:not(.fi-disabled):not([disabled]):active {
+    transform: translateY(1px);
+  }
+
+  .fi-link {
+    color: var(--rose-ink);
+    font-weight: 600;
+  }
+
+  .fi-icon-btn:focus-visible,
+  .fi-link:focus-visible,
+  .fi-tabs-item:focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  /* ── Tabs: blush pill track, active tab on paper ── */
+  .fi-tabs:not(.fi-contained) {
+    background-color: var(--blush);
+    border-radius: 999px;
+    padding: 4px;
+    box-shadow: none;
+  }
+
+  .fi-tabs-item {
+    border-radius: 999px;
+  }
+
+  .fi-tabs:not(.fi-contained) .fi-tabs-item:not(.fi-active):hover {
+    background-color: var(--blush-2);
+  }
+
+  .fi-tabs-item.fi-active {
+    background-color: var(--paper);
+    box-shadow: 0 1px 2px rgb(89 55 39 / 0.12);
+  }
+
+  .fi-tabs-item.fi-active .fi-tabs-item-label,
+  .fi-tabs-item.fi-active > .fi-icon {
+    color: var(--ink-2);
+  }
+
+  /* ── Inputs: 12px corners, warm line at rest, rosé ring with a soft halo on focus ── */
+  .fi-input-wrp {
+    border-radius: 12px;
+  }
+
+  .fi-input-wrp:not(.fi-disabled) {
+    background-color: var(--paper);
+  }
+
+  .fi-input-wrp:not(.fi-invalid):not(:focus-within) {
+    --tw-ring-color: var(--line);
+  }
+
+  /* One class more than Filament's focus-within rule, which would paint a 2px ink ring. */
+  .fi-input-wrp:not(.fi-invalid):not(.fi-disabled):not(:has(.fi-input-wrp-actions :focus)):focus-within {
+    --tw-ring-color: var(--rose);
+    box-shadow: 0 0 0 1.5px var(--rose), 0 0 0 5px var(--rose-soft);
+  }
+
+  /* ── Dropdowns, global search, notifications ── */
+  :root .fi-dropdown-panel {
+    background-color: var(--paper);
+    border-radius: 14px;
+    box-shadow: var(--shadow-raised);
+    --tw-ring-color: var(--line);
+  }
+
+  .fi-dropdown-list {
+    padding: 0.25rem;
+  }
+
+  .fi-dropdown-list-item {
+    border-radius: 10px;
+  }
+
+  .fi-dropdown-list-item:not(.fi-disabled):not([disabled]):hover,
+  .fi-dropdown-list-item:not(.fi-disabled):not([disabled]):focus-visible {
+    background-color: var(--blush);
+  }
+
+  .fi-global-search-results-ctn {
+    border-radius: 14px;
+    box-shadow: var(--shadow-raised);
+    --tw-ring-color: var(--line);
+  }
+
+  .fi-global-search-result:hover,
+  .fi-global-search-result:focus-within {
+    background-color: var(--blush);
+  }
+
+  .fi-no-notification:not(.fi-inline) {
+    border-radius: var(--radius);
+    box-shadow: var(--shadow), 0 10px 30px -12px rgb(59 35 24 / 0.3);
+    --tw-ring-color: var(--line);
+  }
+}
+
+@layer utilities {
+  /* Button colours via Filament's variables, keeping its interaction states. */
+  .fi-btn.fi-color-primary:not(.fi-outlined):not(label):not([aria-pressed]) {
+    --bg: var(--ink);
+    --text: var(--cream);
+    --hover-bg: var(--ink-2);
+    --hover-text: var(--cream);
+  }
+
+  /* color('accent') is the canvas "btn-rose". */
+  .fi-btn.fi-color-accent:not(.fi-outlined):not(label):not([aria-pressed]) {
+    --hover-bg: #B96E69;
+  }
+
+  /* Default (gray) buttons carry no fi-color class; they become the canvas "btn-soft". */
+  .fi-btn:not(.fi-outlined):not(.fi-color):not(label):not([aria-pressed]) {
+    background-color: var(--blush);
+    color: var(--ink);
+    --tw-ring-color: transparent;
+  }
+
+  .fi-btn:not(.fi-outlined):not(.fi-color):not(label):not([aria-pressed]):not(.fi-disabled):not([disabled]):hover {
+    background-color: var(--blush-2);
+  }
+
+  /* Outlined gray buttons are the canvas "btn-ghost"; coloured outlined buttons keep Filament's ring. */
+  .fi-btn.fi-outlined:not(.fi-color) {
+    --tw-ring-color: var(--line);
+    color: var(--ink);
+  }
+
+  .fi-btn.fi-outlined:not(.fi-color):not(.fi-disabled):not([disabled]):hover {
+    --tw-ring-color: var(--ink);
+  }
+
+  .fi-btn:not(.fi-disabled):not([disabled]):focus-visible {
+    --tw-ring-color: color-mix(in srgb, var(--rose) 60%, transparent);
+  }
+}

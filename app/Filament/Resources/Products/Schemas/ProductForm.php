@@ -173,8 +173,7 @@ class ProductForm
     public static function recalculateSource(Get $get, Set $set): void
     {
         try {
-            $total = ((int) $get('source_quantity') * Money::cents($get('source_unit_value')))
-                + Money::cents($get('source_shipping_cost')) - Money::cents($get('source_discount'));
+            $total = Money::subtotal($get('source_quantity'), $get('source_unit_value'), $get('source_shipping_cost')) - Money::cents($get('source_discount'));
             $set('source_total', Money::decimal($total));
         } catch (InvalidArgumentException) {
             $set('source_total', null);

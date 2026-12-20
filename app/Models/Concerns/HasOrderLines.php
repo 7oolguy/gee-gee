@@ -2,6 +2,7 @@
 
 namespace App\Models\Concerns;
 
+use App\ItemCost;
 use App\Models\StockMovementType;
 use App\Money;
 use App\OrderAllocation;
@@ -76,7 +77,9 @@ trait HasOrderLines
                 $row['id'] ? $existing[$row['id']]->update($attributes) : $this->lines()->create($attributes);
             }
 
-            $this->moveStock($before, $this->quantitiesByItem($rows), $isEdit ? $this->messages()['edited'] : null);
+            $after = $this->quantitiesByItem($rows);
+            $this->moveStock($before, $after, $isEdit ? $this->messages()['edited'] : null);
+            $this->recalculateCosts(array_keys($before + $after));
             $this->unsetRelation('lines');
 
             return $this;
@@ -102,12 +105,15 @@ trait HasOrderLines
                 return null;
             }
 
-            $this->moveStock($this->quantitiesByItem($this->lines()->get()->all()), [], $this->messages()['deleted']);
+            $before = $this->quantitiesByItem($this->lines()->get()->all());
+            $this->moveStock($before, [], $this->messages()['deleted']);
 
             // A cancelled delete must also undo the stock reversal above, so abort the transaction.
             if (! parent::delete()) {
                 throw new RuntimeException('Order delete was cancelled.');
             }
+
+            $this->recalculateCosts(array_keys($before));
 
             return true;
         });
@@ -189,6 +195,19 @@ trait HasOrderLines
                 // Stock reports on `quantity`; order forms show errors on their `lines` repeater.
                 throw ValidationException::withMessages(['lines' => $this->messages()['stock']]);
             }
+        }
+    }
+
+    /**
+     * Rebuilds weighted-average cost for the touched items: any line, date, shipping or discount change
+     * can shift the landed cost of purchases and the cost snapshot of every later sale.
+     *
+     * @param  list<int>  $itemIds
+     */
+    private function recalculateCosts(array $itemIds): void
+    {
+        foreach ($itemIds as $itemId) {
+            ItemCost::recalculate($itemId);
         }
     }
 }

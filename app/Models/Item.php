@@ -32,6 +32,7 @@ class Item extends Model
     {
         return [
             'quantity' => 'integer',
+            'average_cost' => 'decimal:2',
             'is_active' => 'boolean',
         ];
     }

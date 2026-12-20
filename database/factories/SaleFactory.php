@@ -14,7 +14,7 @@ class SaleFactory extends Factory
     {
         return [
             'customer_name' => fake()->name(),
-            'sold_at' => fake()->date(),
+            'sold_at' => fake()->dateTimeBetween('-1 month', 'now')->format('Y-m-d'),
             'shipping_cost' => '0.00',
             'discount' => '0.00',
             'notes' => fake()->optional()->sentence(),

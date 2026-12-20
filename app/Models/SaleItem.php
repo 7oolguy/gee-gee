@@ -16,6 +16,7 @@ class SaleItem extends Model
         return [
             'item_id' => 'integer', 'quantity' => 'integer', 'unit_value' => 'decimal:2',
             'shipping_share' => 'decimal:2', 'discount_share' => 'decimal:2', 'total_value' => 'decimal:2',
+            'unit_cost' => 'decimal:2',
         ];
     }
 

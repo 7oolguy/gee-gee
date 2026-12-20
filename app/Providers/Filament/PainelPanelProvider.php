@@ -13,6 +13,7 @@ use App\Models\Item;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use BezhanSalleh\FilamentShield\Resources\Roles\RoleResource;
+use Filament\Facades\Filament;
 use Filament\FontProviders\LocalFontProvider;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -35,6 +36,8 @@ use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\HtmlString;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Illuminate\View\View;
+
+use function Filament\Support\original_request;
 
 /**
  * Day-to-day management area ("Gestão" on the design canvas) at /painel. It reuses the /admin
@@ -80,7 +83,14 @@ class PainelPanelProvider extends PanelProvider
                     self::resourceItem(ItemResource::class, 'Estoque', Heroicon::OutlinedCube)
                         ->badge(fn (): ?string => self::lowStockBadge(), 'warning'),
                     self::resourceItem(PurchaseResource::class, 'Compras', Heroicon::OutlinedShoppingCart),
-                    self::resourceItem(SaleResource::class, 'Vendas', Heroicon::OutlinedArrowTrendingUp),
+                    // As on the canvas, "Vendas" opens the point of sale (history below it); roles that
+                    // can only view sales land on the plain history list.
+                    self::resourceItem(SaleResource::class, 'Vendas', Heroicon::OutlinedArrowTrendingUp)
+                        ->url(fn (): string => NewSale::canAccess() ? NewSale::getUrl(panel: 'painel') : SaleResource::getUrl(panel: 'painel'))
+                        ->isActiveWhen(fn (): bool => original_request()->routeIs(
+                            NewSale::getRouteName(Filament::getPanel('painel')),
+                            SaleResource::getRouteBaseName(Filament::getPanel('painel')).'.*',
+                        )),
                     self::resourceItem(ProductResource::class, 'Anúncios e preços', Heroicon::OutlinedTag),
                 ])
                 ->groups([

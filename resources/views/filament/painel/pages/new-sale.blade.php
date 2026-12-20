@@ -10,7 +10,7 @@
 <x-filament-panels::page>
     <nav class="gg-pos-tabs" aria-label="Seção">
         <a href="{{ $this::getUrl() }}" class="gg-pos-tab gg-pos-tab-active" aria-current="page">Nova venda</a>
-        <a href="{{ SaleResource::getUrl() }}" class="gg-pos-tab">Histórico</a>
+        <a href="#historico" class="gg-pos-tab">Histórico</a>
     </nav>
 
     <div class="gg-pos">
@@ -49,7 +49,7 @@
                         @disabled($item->quantity < 1)
                     >
                         @if ($photo)
-                            <img src="{{ $photo }}" alt="" class="gg-pos-tile-photo" loading="lazy">
+                            <img src="{{ $photo }}" alt="" class="gg-pos-tile-photo" loading="lazy" x-data x-on:error="$el.style.visibility = 'hidden'">
                         @else
                             <span class="gg-pos-tile-photo gg-pos-tile-slot" aria-hidden="true">
                                 <x-filament::icon icon="heroicon-o-photo" class="gg-pos-tile-slot-icon" />
@@ -170,4 +170,24 @@
             </div>
         </section>
     </div>
+
+    {{-- History as on the canvas: heading with period pills, then the shared sales table --}}
+    <section id="historico" class="gg-pos-history" aria-labelledby="gg-pos-history-heading">
+        <div class="gg-pos-history-head">
+            <h2 id="gg-pos-history-heading" class="gg-pos-history-title">Histórico</h2>
+
+            <nav class="gg-pos-tabs" aria-label="Período">
+                @foreach ($this->periods() as $key => $label)
+                    <button
+                        type="button"
+                        wire:click="$set('period', '{{ $key }}')"
+                        @class(['gg-pos-tab', 'gg-pos-tab-active' => $period === $key])
+                        aria-pressed="{{ $period === $key ? 'true' : 'false' }}"
+                    >{{ $label }}</button>
+                @endforeach
+            </nav>
+        </div>
+
+        {{ $this->table }}
+    </section>
 </x-filament-panels::page>

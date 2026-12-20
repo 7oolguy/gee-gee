@@ -66,8 +66,58 @@ class ProfitReport
         return self::salesBetween($from, $to)->mapWithKeys(fn (Sale $sale): array => [$sale->id => self::forSale($sale)])->all();
     }
 
+    /**
+     * Profit per item for the sales in the range, from each line's own net value and unit cost
+     * (forLine), most profitable first.
+     *
+     * @return list<array{item_id: int, name: string, units: int, revenue: int, cost: int, profit: int, margin: float}>
+     */
+    public static function byItem(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $lines = SaleItem::query()->with('item:id,name')
+            ->whereHas('sale', fn ($query) => $query->whereDate('sold_at', '>=', $from->toDateString())->whereDate('sold_at', '<=', $to->toDateString()))
+            ->get();
+
+        return $lines->groupBy('item_id')->map(function (Collection $itemLines, int $itemId): array {
+            $revenue = 0;
+            $cost = 0;
+            foreach ($itemLines as $line) {
+                $figures = self::forLine($line);
+                $revenue += $figures['revenue'];
+                $cost += $figures['cost'];
+            }
+
+            return ['item_id' => $itemId, 'name' => (string) $itemLines->first()->item?->name, 'units' => (int) $itemLines->sum('quantity')] + self::figures($revenue, $cost);
+        })->sortByDesc('profit')->values()->all();
+    }
+
+    /**
+     * Running profit total at the end of each day of the range, keyed by day offset from $from
+     * (0 = first day). Days without sales repeat the previous total.
+     *
+     * @return array<int, int>
+     */
+    public static function cumulativeDailyProfit(CarbonInterface $from, CarbonInterface $to): array
+    {
+        $byDay = [];
+        foreach (self::salesBetween($from, $to) as $sale) {
+            $day = (int) $from->copy()->startOfDay()->diffInDays($sale->sold_at->copy()->startOfDay());
+            $byDay[$day] = ($byDay[$day] ?? 0) + self::forSale($sale)['profit'];
+        }
+
+        $running = 0;
+        $series = [];
+        $days = (int) $from->copy()->startOfDay()->diffInDays($to->copy()->startOfDay());
+        for ($day = 0; $day <= $days; $day++) {
+            $running += $byDay[$day] ?? 0;
+            $series[$day] = $running;
+        }
+
+        return $series;
+    }
+
     /** @return Collection<int, Sale> */
-    private static function salesBetween(CarbonInterface $from, CarbonInterface $to)
+    public static function salesBetween(CarbonInterface $from, CarbonInterface $to)
     {
         return Sale::with('lines')->whereDate('sold_at', '>=', $from->toDateString())->whereDate('sold_at', '<=', $to->toDateString())->orderBy('sold_at')->orderBy('id')->get();
     }

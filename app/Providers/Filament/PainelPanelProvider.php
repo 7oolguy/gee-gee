@@ -4,6 +4,7 @@ namespace App\Providers\Filament;
 
 use App\Filament\Painel\Pages\Dashboard;
 use App\Filament\Painel\Pages\NewSale;
+use App\Filament\Painel\Pages\Reports;
 use App\Filament\Resources\Items\ItemResource;
 use App\Filament\Resources\Products\ProductResource;
 use App\Filament\Resources\Purchases\PurchaseResource;
@@ -76,7 +77,7 @@ class PainelPanelProvider extends PanelProvider
             ->plugins([FilamentShieldPlugin::make()])
             ->discoverResources(in: app_path('Filament/Resources'), for: 'App\Filament\Resources')
             ->discoverWidgets(in: app_path('Filament/Painel/Widgets'), for: 'App\Filament\Painel\Widgets')
-            ->pages([Dashboard::class, NewSale::class])
+            ->pages([Dashboard::class, NewSale::class, Reports::class])
             ->navigation(fn (NavigationBuilder $builder): NavigationBuilder => $builder
                 ->items([
                     ...Dashboard::getNavigationItems(),
@@ -92,6 +93,7 @@ class PainelPanelProvider extends PanelProvider
                             SaleResource::getRouteBaseName(Filament::getPanel('painel')).'.*',
                         )),
                     self::resourceItem(ProductResource::class, 'Anúncios e preços', Heroicon::OutlinedTag),
+                    Reports::getNavigationItems()[0]->visible(fn (): bool => Reports::canAccess()),
                 ])
                 ->groups([
                     NavigationGroup::make('Equipe')->items([

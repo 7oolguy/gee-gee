@@ -42,7 +42,7 @@ class AdminPanelProvider extends PanelProvider
             ->favicon(fn (): string => asset('favicon-light.svg'))
             ->renderHook(PanelsRenderHook::HEAD_END, fn (): View => view('favicons'))
             ->path('admin')
-            ->plugins([FilamentShieldPlugin::make()])
+            ->plugins([FilamentShieldPlugin::make()->navigationGroup('Acesso')->navigationSort(2)])
             ->login()
             ->databaseTransactions()
             ->colors([

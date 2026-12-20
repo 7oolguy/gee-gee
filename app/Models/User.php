@@ -30,6 +30,26 @@ class User extends Authenticatable implements FilamentUser
         return $this->roles()->exists();
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->hasRole(config('filament-shield.super_admin.name'));
+    }
+
+    /**
+     * Only a super admin may edit or delete a super admin, or hand out that role: otherwise any role
+     * allowed to edit users could promote itself to full access.
+     */
+    public function canManage(self $other): bool
+    {
+        return $this->isSuperAdmin() || ! $other->isSuperAdmin();
+    }
+
+    /** Whether this is the signed-in user: used to stop people deleting themselves or editing their own roles. */
+    public function isCurrentUser(): bool
+    {
+        return $this->is(auth()->user());
+    }
+
     /**
      * Get the attributes that should be cast.
      *

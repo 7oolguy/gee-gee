@@ -19,11 +19,22 @@ class EditPurchase extends EditRecord
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    protected function mutateFormDataBeforeFill(array $data): array
+    {
+        $data['lines'] = $this->record->lines->map->only(['id', 'item_id', 'quantity', 'unit_value'])->all();
+
+        return $data;
+    }
+
     /** @param array<string, mixed> $data */
     protected function handleRecordUpdate(Model $record, array $data): Model
     {
         try {
-            return parent::handleRecordUpdate($record, $data);
+            return $record->revise($data);
         } catch (ValidationException $exception) {
             throw ValidationException::withMessages(
                 collect($exception->errors())->mapWithKeys(fn (array $messages, string $field): array => ['data.'.$field => $messages])->all(),

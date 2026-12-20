@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\ItemImage;
 use App\Models\Product;
 use App\Models\Purchase;
+use App\Models\PurchaseItem;
 use App\Money;
 use App\ProfitSimulation;
 use Filament\Actions\Action;
@@ -86,9 +87,9 @@ class ProductForm
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateSource($get, $set)),
                     self::amount('source_unit_value', 'Valor de compra por unidade')->saved(false)->live(onBlur: true)
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateSource($get, $set)),
-                    self::amount('source_shipping_cost', 'Frete pago na compra inteira')->saved(false)->live(onBlur: true)
+                    self::amount('source_shipping_cost', 'Frete rateado a este item')->saved(false)->live(onBlur: true)
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateSource($get, $set)),
-                    self::amount('source_discount', 'Desconto na compra inteira')->saved(false)->live(onBlur: true)
+                    self::amount('source_discount', 'Desconto rateado a este item')->saved(false)->live(onBlur: true)
                         ->afterStateUpdated(fn (Get $get, Set $set) => self::recalculateSource($get, $set)),
                     self::amount('source_total', 'Custo total do lote')->readOnly()->saved(false)
                         ->helperText('Itens + frete − desconto. Na média, usamos o total real das compras; ao editar, recalculamos pelos valores acima.')
@@ -140,25 +141,27 @@ class ProductForm
     private static function costSources(Get $get): array
     {
         $options = ['average' => 'Média de todas as compras', 'manual' => 'Preencher um cenário do zero'];
-        $purchases = Purchase::query()->where('item_id', $get('item_id') ?: 0)->latest('purchased_at')->latest('id')->get();
+        $lines = PurchaseItem::query()->with('purchase')->where('item_id', $get('item_id') ?: 0)
+            ->orderByDesc(Purchase::select('purchased_at')->whereColumn('purchases.id', 'purchase_items.purchase_id'))->latest('id')->get();
 
-        foreach ($purchases as $purchase) {
-            $options[(string) $purchase->id] = $purchase->purchased_at->format('d/m/Y').' · '.$purchase->supplier.' · '.$purchase->quantity.' un. × '.Money::format(Money::cents($purchase->unit_value));
+        foreach ($lines as $line) {
+            $options[(string) $line->id] = $line->purchase->purchased_at->format('d/m/Y').' · '.$line->purchase->supplier.' · '.$line->quantity.' un. × '.Money::format(Money::cents($line->unit_value));
         }
 
         return $options;
     }
 
+    /** Frete e desconto vêm do rateio já gravado em cada linha de compra do item. */
     public static function loadCostSource(Get $get, Set $set): void
     {
-        $query = Purchase::query()->where('item_id', $get('item_id') ?: 0);
+        $query = PurchaseItem::query()->where('item_id', $get('item_id') ?: 0);
         $source = $get('cost_source') ?? 'average';
-        $purchases = $source === 'manual' ? collect() : $query->when($source !== 'average', fn (Builder $query): Builder => $query->whereKey($source))->get();
-        $quantity = (int) $purchases->sum('quantity');
-        $subtotal = $purchases->sum(fn (Purchase $purchase): int => $purchase->quantity * Money::cents($purchase->unit_value));
-        $shipping = $purchases->sum(fn (Purchase $purchase): int => Money::cents($purchase->shipping_cost));
-        $discount = $purchases->sum(fn (Purchase $purchase): int => Money::cents($purchase->discount));
-        $total = $purchases->sum(fn (Purchase $purchase): int => Money::cents($purchase->total_value));
+        $lines = $source === 'manual' ? collect() : $query->when($source !== 'average', fn (Builder $query): Builder => $query->whereKey($source))->get();
+        $quantity = (int) $lines->sum('quantity');
+        $subtotal = $lines->sum(fn (PurchaseItem $line): int => $line->quantity * Money::cents($line->unit_value));
+        $shipping = $lines->sum(fn (PurchaseItem $line): int => Money::cents($line->shipping_share));
+        $discount = $lines->sum(fn (PurchaseItem $line): int => Money::cents($line->discount_share));
+        $total = $lines->sum(fn (PurchaseItem $line): int => Money::cents($line->total_value));
 
         $set('source_quantity', $quantity ?: 1);
         $set('source_unit_value', Money::decimal($quantity > 0 ? intdiv($subtotal + intdiv($quantity, 2), $quantity) : 0));

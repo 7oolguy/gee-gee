@@ -65,14 +65,14 @@ class LocalizationTest extends TestCase
     public function test_filament_purchases_resource_displays_portuguese_table_columns(): void
     {
         $user = User::factory()->create();
-        Purchase::factory()->create(['supplier' => 'Distribuidora Tech']);
+        Purchase::factory()->withLine()->create(['supplier' => 'Distribuidora Tech']);
 
         $response = $this->actingAs($user)->get('/admin/purchases');
 
         $response->assertSuccessful();
         $response->assertSee('Distribuidora Tech');
         $response->assertSee('Fornecedor / Loja');
-        $response->assertSee('Preço Unitário');
+        $response->assertSee('Itens');
         $response->assertSee('Frete');
         $response->assertSee('Desconto');
         $response->assertSee('Custo Total');

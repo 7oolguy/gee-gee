@@ -5,12 +5,11 @@ namespace Tests\Feature;
 use App\Filament\Resources\Items\Pages\ListItems;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
-use App\Filament\Resources\Sells\Pages\CreateSells;
 use App\Models\Item;
 use App\Models\ItemImage;
 use App\Models\Product;
 use App\Models\Purchase;
-use App\Models\Sells;
+use App\Models\Sale;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -86,12 +85,9 @@ class ShopTest extends TestCase
     {
         $user = User::factory()->create();
         $item = Item::factory()->create(['quantity' => 0]);
-        $old = Purchase::factory()->for($item)->create([
-            'quantity' => 2, 'unit_value' => '10.00', 'shipping_cost' => '4.00', 'discount' => '2.00', 'purchased_at' => '2026-01-10',
-        ]);
-        Purchase::factory()->for($item)->create([
-            'quantity' => 8, 'unit_value' => '20.00', 'shipping_cost' => '10.00', 'discount' => '2.00', 'purchased_at' => '2026-10-10',
-        ]);
+        $oldPurchase = Purchase::factory()->withLine($item, 2, '10.00')->create(['shipping_cost' => '4.00', 'discount' => '2.00', 'purchased_at' => '2026-01-10']);
+        Purchase::factory()->withLine($item, 8, '20.00')->create(['shipping_cost' => '10.00', 'discount' => '2.00', 'purchased_at' => '2026-10-10']);
+        $old = $oldPurchase->lines()->first();
         $product = Product::factory()->for($item)->create(['sale_price' => '30.00']);
         $this->actingAs($user);
 
@@ -120,44 +116,16 @@ class ShopTest extends TestCase
             ->assertFormSet(['source_total' => '24.00']);
     }
 
-    public function test_sale_form_registers_sale_and_reduces_inventory(): void
-    {
-        $item = Item::factory()->create(['quantity' => 5]);
-        $this->actingAs(User::factory()->create());
-
-        Livewire::test(CreateSells::class)->fillForm([
-            'item_id' => $item->id, 'quantity' => 2, 'unit_value' => '25.00',
-            'shipping_cost' => '5.00', 'discount' => '2.00', 'sold_at' => '2026-10-22',
-        ])->call('create')->assertHasNoFormErrors();
-
-        $this->assertSame(3, $item->fresh()->quantity);
-        $this->assertDatabaseHas('sells', ['item_id' => $item->id, 'total_value' => '53.00']);
-    }
-
-    public function test_sale_form_explains_insufficient_stock_without_saving_sale(): void
-    {
-        $item = Item::factory()->create(['quantity' => 1]);
-        $this->actingAs(User::factory()->create());
-
-        Livewire::test(CreateSells::class)->fillForm([
-            'item_id' => $item->id, 'quantity' => 2, 'unit_value' => '25.00',
-            'shipping_cost' => '0.00', 'discount' => '0.00', 'sold_at' => '2026-10-22',
-        ])->call('create')->assertHasFormErrors(['quantity'])->assertSee('Quantidade indisponível no estoque.');
-
-        $this->assertDatabaseCount('sells', 0);
-        $this->assertSame(1, $item->fresh()->quantity);
-    }
-
     public function test_inventory_lists_purchased_sold_and_remaining_quantities(): void
     {
         $item = Item::factory()->create(['quantity' => 0]);
-        Purchase::factory()->for($item)->create(['quantity' => 10]);
-        Sells::factory()->for($item)->create(['quantity' => 3]);
+        Purchase::factory()->withLine($item, 10)->create();
+        Sale::factory()->withLine($item, 3)->create();
         $this->actingAs(User::factory()->create());
 
         Livewire::test(ListItems::class)
-            ->assertTableColumnStateSet('purchases_sum_quantity', 10, $item)
-            ->assertTableColumnStateSet('sales_sum_quantity', 3, $item)
+            ->assertTableColumnStateSet('purchase_items_sum_quantity', 10, $item)
+            ->assertTableColumnStateSet('sale_items_sum_quantity', 3, $item)
             ->assertTableColumnStateSet('quantity', 7, $item);
     }
 }

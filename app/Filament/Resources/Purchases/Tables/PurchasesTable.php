@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\Purchases\Tables;
 
+use App\Models\Item;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class PurchasesTable
 {
@@ -16,10 +18,10 @@ class PurchasesTable
         return $table
             ->defaultSort('purchased_at', 'desc')
             ->columns([
-                TextColumn::make('item.name')
-                    ->label('Item')
+                TextColumn::make('lines.item.name')
+                    ->label('Itens')
+                    ->listWithLineBreaks()
                     ->searchable()
-                    ->sortable()
                     ->weight('bold'),
                 TextColumn::make('supplier')
                     ->label('Fornecedor / Loja')
@@ -29,16 +31,12 @@ class PurchasesTable
                     ->label('CNPJ')
                     ->searchable()
                     ->toggleable(isToggledHiddenByDefault: true),
-                TextColumn::make('quantity')
+                TextColumn::make('lines_sum_quantity')
+                    ->sum('lines', 'quantity')
                     ->label('Qtd.')
                     ->numeric()
                     ->badge()
-                    ->color('info')
-                    ->sortable(),
-                TextColumn::make('unit_value')
-                    ->label('Preço Unitário')
-                    ->money('BRL')
-                    ->sortable(),
+                    ->color('info'),
                 TextColumn::make('shipping_cost')
                     ->label('Frete')
                     ->money('BRL')
@@ -77,9 +75,12 @@ class PurchasesTable
             ->filters([
                 SelectFilter::make('item_id')
                     ->label('Filtrar por Item')
-                    ->relationship('item', 'name')
-                    ->searchable()
-                    ->preload(),
+                    ->options(fn (): array => Item::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->query(fn (Builder $query, array $data): Builder => $query->when(
+                        $data['value'] ?? null,
+                        fn (Builder $query, string $itemId): Builder => $query->whereHas('lines', fn (Builder $lines): Builder => $lines->where('item_id', $itemId)),
+                    ))
+                    ->searchable(),
             ])
             ->recordActions([
                 EditAction::make(),

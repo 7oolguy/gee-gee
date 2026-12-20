@@ -1,0 +1,85 @@
+/*
+ * Public landing page ("papelaria rosé"), ported from the approved design canvas.
+ * Two fixed-size boards hold the layout so the hand-drawn line stays aligned with the
+ * content: .lp-d (1440px, desktop) and .lp-m (390px, phone). JS in the view zooms the
+ * visible board to the viewport width.
+ */
+
+.lp {
+    min-height: 100vh;
+    overflow: hidden;
+    background-color: #FFFDFB;
+    background-image: radial-gradient(#EDE0D8 1px, transparent 1.3px);
+    background-size: 28px 28px;
+    color: #593727;
+    font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+
+.lp *, .lp *::before, .lp *::after { box-sizing: border-box; }
+.lp a { color: #9E4E49; }
+.lp a:hover { color: #593727; }
+.lp p, .lp h1, .lp h2, .lp h3, .lp figure { margin: 0; }
+
+/* Boards: one layout per breakpoint, every child absolutely placed. */
+.lp-board { position: relative; margin: 0 auto; }
+.lp-board > * { position: absolute; }
+.lp-d { width: 1440px; height: 5100px; }
+.lp-m { width: 390px; height: 4740px; display: none; }
+
+@media (max-width: 1099px) {
+    .lp-d { display: none; }
+    .lp-m { display: block; }
+    .lp { background-size: 24px 24px; }
+}
+
+/* Shared primitives */
+.lp .row { display: flex; align-items: center; gap: 12px; }
+.lp .stack { display: flex; flex-direction: column; }
+.lp .it { font-style: italic; }
+.lp .muted { color: #775E53; }
+.lp .hand { font-family: 'Caveat', cursive; font-weight: 600; }
+.lp .lite { font-family: 'Fraunces', Georgia, serif; font-weight: 300; color: #3B2318; letter-spacing: -.01em; line-height: 1.04; margin: 0; }
+.lp .ttl { font-weight: 400; color: #3B2318; }
+.lp .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px;
+    border-radius: 999px; font: 600 14px/1 'DM Sans', sans-serif; text-decoration: none; white-space: nowrap;
+}
+.lp .btn-primary { background: #593727; color: #FFF9F5; }
+.lp .btn-primary:hover { background: #3B2318; color: #FFF9F5; }
+.lp .pola { background: #FFFFFF; box-shadow: 0 2px 4px rgba(59,35,24,.07), 0 22px 40px -22px rgba(59,35,24,.38); }
+.lp .pola img { display: block; width: 100%; object-fit: cover; }
+.lp .pola .cap { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Caveat', cursive; color: #593727; }
+.lp .tape {
+    position: absolute; left: 50%; transform: translateX(-50%) rotate(-3deg); background: rgba(223,161,155,.5);
+    clip-path: polygon(3% 0, 97% 6%, 100% 50%, 96% 100%, 4% 94%, 0 50%);
+}
+.lp .sticky { box-shadow: 0 14px 24px -16px rgba(59,35,24,.4); font-family: 'Caveat', cursive; line-height: 1.15; color: #3B2318; }
+.lp .lined { border-radius: 6px; box-shadow: 0 20px 40px -24px rgba(59,35,24,.4); }
+.lp .label {
+    display: inline-block; width: fit-content; font-family: 'Caveat', cursive; font-weight: 700; color: #3B2318;
+    padding: 4px 18px 2px; background: rgba(223,161,155,.5); transform: rotate(-2deg);
+    clip-path: polygon(2% 0, 98% 4%, 100% 50%, 97% 100%, 3% 96%, 0 50%);
+}
+.lp .body { color: #593727; margin: 0; }
+
+/* Desktop sizes */
+.lp-d .pola { padding: 14px 14px 54px; }
+.lp-d .pola .cap { bottom: 12px; font-size: 24px; }
+.lp-d .tape { top: -14px; width: 120px; height: 30px; }
+.lp-d .sticky { padding: 18px 20px; font-size: 25px; }
+.lp-d .lined { background: repeating-linear-gradient(#FFFEFC 0 37px, #EADBD2 37px 38px); }
+.lp-d .label { font-size: 26px; }
+.lp-d .body { font-size: 18px; line-height: 1.6; }
+
+/* Phone sizes */
+.lp-m .lite { line-height: 1.05; }
+.lp-m .pola { padding: 10px 10px 42px; box-shadow: 0 2px 4px rgba(59,35,24,.07), 0 16px 30px -18px rgba(59,35,24,.4); }
+.lp-m .pola .cap { bottom: 9px; font-size: 20px; }
+.lp-m .tape { top: -11px; width: 84px; height: 24px; }
+.lp-m .sticky { padding: 12px 14px; font-size: 20px; box-shadow: 0 12px 20px -14px rgba(59,35,24,.4); }
+.lp-m .lined { background: repeating-linear-gradient(#FFFEFC 0 31px, #EADBD2 31px 32px); box-shadow: 0 16px 30px -20px rgba(59,35,24,.4); }
+.lp-m .label { font-size: 21px; }
+.lp-m .body { font-size: 16px; line-height: 1.55; }

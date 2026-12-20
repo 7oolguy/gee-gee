@@ -1,15 +1,15 @@
 <?php
 
-namespace App\Filament\Resources\Sells\Pages;
+namespace App\Filament\Resources\Sales\Pages;
 
-use App\Filament\Resources\Sells\SellsResource;
+use App\Filament\Resources\Sales\SaleResource;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Validation\ValidationException;
 
-class CreateSells extends CreateRecord
+class CreateSale extends CreateRecord
 {
-    protected static string $resource = SellsResource::class;
+    protected static string $resource = SaleResource::class;
 
     /** @param array<string, mixed> $data */
     protected function handleRecordCreation(array $data): Model

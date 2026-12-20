@@ -3,11 +3,11 @@
 namespace Database\Factories;
 
 use App\Models\Item;
-use App\Models\Sells;
+use App\Models\Sale;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/** @extends Factory<Sells> */
-class SellsFactory extends Factory
+/** @extends Factory<Sale> */
+class SaleFactory extends Factory
 {
     /** @return array<string, mixed> */
     public function definition(): array

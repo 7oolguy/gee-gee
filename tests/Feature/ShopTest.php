@@ -5,12 +5,12 @@ namespace Tests\Feature;
 use App\Filament\Resources\Items\Pages\ListItems;
 use App\Filament\Resources\Products\Pages\CreateProduct;
 use App\Filament\Resources\Products\Pages\EditProduct;
-use App\Filament\Resources\Sells\Pages\CreateSells;
+use App\Filament\Resources\Sales\Pages\CreateSale;
 use App\Models\Item;
 use App\Models\ItemImage;
 use App\Models\Product;
 use App\Models\Purchase;
-use App\Models\Sells;
+use App\Models\Sale;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Filament\Facades\Filament;
@@ -125,13 +125,13 @@ class ShopTest extends TestCase
         $item = Item::factory()->create(['quantity' => 5]);
         $this->actingAs(User::factory()->create());
 
-        Livewire::test(CreateSells::class)->fillForm([
+        Livewire::test(CreateSale::class)->fillForm([
             'item_id' => $item->id, 'quantity' => 2, 'unit_value' => '25.00',
             'shipping_cost' => '5.00', 'discount' => '2.00', 'sold_at' => '2026-10-22',
         ])->call('create')->assertHasNoFormErrors();
 
         $this->assertSame(3, $item->fresh()->quantity);
-        $this->assertDatabaseHas('sells', ['item_id' => $item->id, 'total_value' => '53.00']);
+        $this->assertDatabaseHas('sales', ['item_id' => $item->id, 'total_value' => '53.00']);
     }
 
     public function test_sale_form_explains_insufficient_stock_without_saving_sale(): void
@@ -139,12 +139,12 @@ class ShopTest extends TestCase
         $item = Item::factory()->create(['quantity' => 1]);
         $this->actingAs(User::factory()->create());
 
-        Livewire::test(CreateSells::class)->fillForm([
+        Livewire::test(CreateSale::class)->fillForm([
             'item_id' => $item->id, 'quantity' => 2, 'unit_value' => '25.00',
             'shipping_cost' => '0.00', 'discount' => '0.00', 'sold_at' => '2026-10-22',
         ])->call('create')->assertHasFormErrors(['quantity'])->assertSee('Quantidade indisponível no estoque.');
 
-        $this->assertDatabaseCount('sells', 0);
+        $this->assertDatabaseCount('sales', 0);
         $this->assertSame(1, $item->fresh()->quantity);
     }
 
@@ -152,7 +152,7 @@ class ShopTest extends TestCase
     {
         $item = Item::factory()->create(['quantity' => 0]);
         Purchase::factory()->for($item)->create(['quantity' => 10]);
-        Sells::factory()->for($item)->create(['quantity' => 3]);
+        Sale::factory()->for($item)->create(['quantity' => 3]);
         $this->actingAs(User::factory()->create());
 
         Livewire::test(ListItems::class)

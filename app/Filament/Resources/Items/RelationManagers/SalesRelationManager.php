@@ -2,7 +2,7 @@
 
 namespace App\Filament\Resources\Items\RelationManagers;
 
-use App\Filament\Resources\Sells\SellsResource;
+use App\Filament\Resources\Sales\SaleResource;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
@@ -22,6 +22,6 @@ class SalesRelationManager extends RelationManager
             TextColumn::make('discount')->label('Desconto')->money('BRL'),
             TextColumn::make('total_value')->label('Total recebido')->money('BRL'),
             TextColumn::make('customer_name')->label('Cliente'),
-        ])->recordUrl(fn ($record): string => SellsResource::getUrl('edit', ['record' => $record]));
+        ])->recordUrl(fn ($record): string => SaleResource::getUrl('edit', ['record' => $record]));
     }
 }

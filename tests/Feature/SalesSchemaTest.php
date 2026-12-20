@@ -16,14 +16,14 @@ class SalesSchemaTest extends TestCase
     {
         $item = Item::factory()->create();
 
-        $saleId = DB::table('sells')->insertGetId([
+        $saleId = DB::table('sales')->insertGetId([
             'item_id' => $item->id,
             'unit_value' => '49.90',
             'total_value' => '49.90',
             'sold_at' => '2026-10-22',
         ]);
 
-        $this->assertDatabaseHas('sells', [
+        $this->assertDatabaseHas('sales', [
             'id' => $saleId,
             'item_id' => $item->id,
             'quantity' => 1,
@@ -40,7 +40,7 @@ class SalesSchemaTest extends TestCase
     public function test_item_with_sales_cannot_be_deleted(): void
     {
         $item = Item::factory()->create();
-        DB::table('sells')->insert([
+        DB::table('sales')->insert([
             'item_id' => $item->id,
             'quantity' => 2,
             'unit_value' => '49.90',

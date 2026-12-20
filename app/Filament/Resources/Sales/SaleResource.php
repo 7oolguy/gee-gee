@@ -1,22 +1,24 @@
 <?php
 
-namespace App\Filament\Resources\Sells;
+namespace App\Filament\Resources\Sales;
 
-use App\Filament\Resources\Sells\Pages\CreateSells;
-use App\Filament\Resources\Sells\Pages\EditSells;
-use App\Filament\Resources\Sells\Pages\ListSells;
-use App\Filament\Resources\Sells\Schemas\SellsForm;
-use App\Filament\Resources\Sells\Tables\SellsTable;
-use App\Models\Sells;
+use App\Filament\Resources\Sales\Pages\CreateSale;
+use App\Filament\Resources\Sales\Pages\EditSale;
+use App\Filament\Resources\Sales\Pages\ListSales;
+use App\Filament\Resources\Sales\Schemas\SaleForm;
+use App\Filament\Resources\Sales\Tables\SalesTable;
+use App\Models\Sale;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
 
-class SellsResource extends Resource
+class SaleResource extends Resource
 {
-    protected static ?string $model = Sells::class;
+    protected static ?string $model = Sale::class;
+
+    protected static ?string $slug = 'sells';
 
     protected static ?string $modelLabel = 'venda';
 
@@ -30,12 +32,12 @@ class SellsResource extends Resource
 
     public static function form(Schema $schema): Schema
     {
-        return SellsForm::configure($schema);
+        return SaleForm::configure($schema);
     }
 
     public static function table(Table $table): Table
     {
-        return SellsTable::configure($table);
+        return SalesTable::configure($table);
     }
 
     public static function getRelations(): array
@@ -48,9 +50,9 @@ class SellsResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index' => ListSells::route('/'),
-            'create' => CreateSells::route('/create'),
-            'edit' => EditSells::route('/{record}/edit'),
+            'index' => ListSales::route('/'),
+            'create' => CreateSale::route('/create'),
+            'edit' => EditSale::route('/{record}/edit'),
         ];
     }
 }

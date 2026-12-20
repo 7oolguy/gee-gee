@@ -3,15 +3,15 @@
 namespace App\Models;
 
 use App\Money;
-use Database\Factories\SellsFactory;
+use Database\Factories\SaleFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Validation\ValidationException;
 
-class Sells extends Model
+class Sale extends Model
 {
-    /** @use HasFactory<SellsFactory> */
+    /** @use HasFactory<SaleFactory> */
     use HasFactory;
 
     /** @var list<string> */

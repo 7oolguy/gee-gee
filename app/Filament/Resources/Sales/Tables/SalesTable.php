@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Filament\Resources\Sells\Tables;
+namespace App\Filament\Resources\Sales\Tables;
 
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 
-class SellsTable
+class SalesTable
 {
     public static function configure(Table $table): Table
     {

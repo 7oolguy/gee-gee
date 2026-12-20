@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Item;
 use App\Models\Purchase;
-use App\Models\Sells;
+use App\Models\Sale;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -17,7 +17,7 @@ class SalesInventoryTest extends TestCase
     {
         $item = Item::factory()->create(['quantity' => 10]);
 
-        $sale = Sells::factory()->for($item)->create([
+        $sale = Sale::factory()->for($item)->create([
             'quantity' => 2, 'unit_value' => '49.90', 'shipping_cost' => '10.00', 'discount' => '5.00',
         ]);
 
@@ -36,7 +36,7 @@ class SalesInventoryTest extends TestCase
     {
         $oldItem = Item::factory()->create(['quantity' => 5]);
         $newItem = Item::factory()->create(['quantity' => 8]);
-        $sale = Sells::factory()->for($oldItem)->create(['quantity' => 2]);
+        $sale = Sale::factory()->for($oldItem)->create(['quantity' => 2]);
 
         $sale->update(['item_id' => $newItem->id, 'quantity' => 3]);
 
@@ -49,20 +49,20 @@ class SalesInventoryTest extends TestCase
         $item = Item::factory()->create(['quantity' => 1]);
 
         try {
-            Sells::factory()->for($item)->create(['quantity' => 2]);
+            Sale::factory()->for($item)->create(['quantity' => 2]);
             $this->fail('A venda sem estoque deveria ser recusada.');
         } catch (ValidationException $exception) {
             $this->assertSame(['Quantidade indisponível no estoque.'], $exception->errors()['quantity']);
         }
 
-        $this->assertDatabaseCount('sells', 0);
+        $this->assertDatabaseCount('sales', 0);
         $this->assertSame(1, $item->fresh()->quantity);
     }
 
     public function test_failed_sale_edit_preserves_previous_sale_and_inventory(): void
     {
         $item = Item::factory()->create(['quantity' => 3]);
-        $sale = Sells::factory()->for($item)->create(['quantity' => 2]);
+        $sale = Sale::factory()->for($item)->create(['quantity' => 2]);
 
         try {
             $sale->update(['quantity' => 4]);
@@ -89,7 +89,7 @@ class SalesInventoryTest extends TestCase
     {
         $item = Item::factory()->create(['quantity' => 0]);
         $purchase = Purchase::factory()->for($item)->create(['quantity' => 5]);
-        Sells::factory()->for($item)->create(['quantity' => 4]);
+        Sale::factory()->for($item)->create(['quantity' => 4]);
 
         try {
             $purchase->delete();

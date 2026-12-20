@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Filament\Resources\Sells\Schemas;
+namespace App\Filament\Resources\Sales\Schemas;
 
 use App\Models\Item;
 use App\Money;
@@ -14,7 +14,7 @@ use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use InvalidArgumentException;
 
-class SellsForm
+class SaleForm
 {
     public static function configure(Schema $schema, bool $includeItemSelect = true): Schema
     {
